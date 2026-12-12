@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Tháp Trăm Tầng</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css?v=9">
+</head>
+<body>
+
+<!-- Hộp báo lỗi: nếu game bị trắng/đứng, dòng đỏ ở dưới màn hình cho biết file nào thiếu hoặc lỗi gì -->
+<div id="errBox" style="display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:99;padding:10px 12px;border-radius:10px;background:rgba(120,10,10,0.92);color:#fff;font:13px/1.4 system-ui,sans-serif;white-space:pre-wrap;word-break:break-word"></div>
+<script>
+(function () {
+  var b = document.getElementById('errBox'), n = 0;
+  function show(t) { if (n++ > 4) { return; } b.style.display = 'block'; b.textContent += (b.textContent ? '\n' : 'LỖI: ') + t; }
+  window.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName) { if (t.tagName === 'SCRIPT') { show('Không nạp được file ' + (t.getAttribute('src') || '')); } }
+    else { show((e.message || 'lỗi') + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '')); }
+  }, true);
+})();
+</script>
+
+<!-- Toàn bộ màn hình là khung game; mọi thông tin nổi ngay trên đó -->
+<div class="stage" id="stage">
+  <canvas id="cv"></canvas>
+
+  <div class="hud">
+    <div class="hl">
+      <div class="chip" id="zoneTxt"></div>
+      <div class="chip chip-sub" id="dangerTxt"></div>
+      <div class="chip chip-sub spr" id="springTxt" hidden><svg id="springArrow" viewBox="0 0 24 24" width="16" height="16"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="springDist"></span></div>
+      <button type="button" class="pbox" id="charBtn" aria-label="Mở bảng nhân vật">
+        <span class="pbox-top"><b id="pLv">Lv 1</b><i id="pPts" hidden>+0</i></span>
+        <span class="bar hp"><span id="pHpBar"></span><em id="pHpTxt"></em></span>
+        <span class="bar xp"><span id="pXpBar"></span></span>
+      </button>
+      <button type="button" class="bagbtn" id="bagBtn" aria-label="Mở túi đồ"><span>Túi đồ</span><b id="bagGold">0</b></button>
+      <div class="menu2"><button type="button" class="bagbtn" id="cosBtn" aria-label="Ngoại hình và thú cưỡi"><span>Ngoại hình</span></button><button type="button" class="bagbtn" id="shopBtn" aria-label="Cửa hàng" hidden><span>Cửa hàng</span></button></div>
+    </div>
+    <div class="hr">
+      <canvas id="mm" width="256" height="256"></canvas>
+      <button type="button" class="iconbtn" id="fsBtn" aria-label="Bật hoặc tắt toàn màn hình" hidden>
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="fs-in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path class="fs-out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="hint" id="hint">Chạm vào bất kỳ đâu rồi kéo để di chuyển</div>
+  <div class="zonebanner" id="zoneBanner" hidden></div>
+
+  <!-- bảng nhân vật (nội dung do js/ui-char.js dựng) -->
+  <div class="panel" id="charPanel" hidden></div>
+  <div class="panel" id="invPanel" hidden></div>
+  <div class="panel" id="shopPanel" hidden></div>
+  <div class="panel" id="cosPanel" hidden></div>
+  <div class="quick" id="quick"></div>
+</div>
+
+<!--
+  Các file code, nạp theo đúng thứ tự từ trên xuống dưới (file sau dùng được đồ của file trước).
+  Khi sửa file nào, nhớ tăng số ?v=1 thành ?v=2 để điện thoại không dùng bản cũ đã lưu tạm.
+-->
+<script src="js/config.js?v=20"></script>
+<script src="js/utils.js?v=1"></script>
+<script src="js/grid.js?v=2"></script>
+<script src="js/zones.js?v=1"></script>
+<script src="js/storage.js?v=5"></script>
+<script src="js/world.js?v=9"></script>
+<script src="js/render.js?v=11"></script>
+<script src="js/village.js?v=2"></script>
+<script src="js/buildings.js?v=1"></script>
+<script src="js/village-props.js?v=1"></script>
+<script src="js/springs.js?v=1"></script>
+<script src="js/nature.js?v=3"></script>
+<script src="js/monsters.js?v=5"></script>
+<script src="js/monsters/slime.js?v=1"></script>
+<script src="js/monsters/wolf.js?v=1"></script>
+<script src="js/monsters/wraith.js?v=1"></script>
+<script src="js/monsters/demon.js?v=1"></script>
+<script src="js/monsters/boss.js?v=1"></script>
+<script src="js/items.js?v=6"></script>
+<script src="js/config-cosmetics.js?v=1"></script>
+<script src="js/cosmetics.js?v=1"></script>
+<script src="js/character.js?v=11"></script>
+<script src="js/player.js?v=5"></script>
+<script src="js/combat.js?v=2"></script>
+<script src="js/inventory.js?v=2"></script>
+<script src="js/input.js?v=2"></script>
+<script src="js/ui.js?v=11"></script>
+<script src="js/ui-char.js?v=10"></script>
+<script src="js/ui-inv.js?v=3"></script>
+<script src="js/shop.js?v=1"></script>
+<script src="js/ui-cos.js?v=1"></script>
+<script src="js/main.js?v=8"></script>
+</body>
+</html>

@@ -1,0 +1,238 @@
+/*
+  QUÁI VẬT: hệ thống chung (sinh quái, đi lang thang, vẽ tên cấp và thanh máu)
+  Mỗi LOẠI quái nằm trong 1 file riêng ở thư mục js/monsters/ (slime.js, wolf.js...).
+  File loại quái gọi Game.registerMonster({...}) để "đăng ký" loại đó với hệ thống này.
+  Muốn thêm loại mới: copy file js/monsters/_mau.js, đổi tên, sửa, rồi thêm 1 dòng <script> vào index.html.
+
+  Hành vi theo vùng (CFG.ZONES[].ai): passive (chỉ phản đòn), aggro (chủ động đuổi đánh), swarm (kéo cả bầy). Boss Tầng 1 là con riêng (monsters/boss.js).
+  Trạng thái quái m.state: idle (đi lang thang), chase (đuổi và đánh người chơi), return (bỏ cuộc, về nhà hồi máu). m.dead: đã bị hạ, chờ hồi sinh.
+  Cấp quái phụ thuộc vị trí trong vùng: sát làng thấp nhất, ra rìa vùng cao nhất.
+  Khoảng cấp mỗi vùng nằm ở CFG.ZONES (monsterLv): 1-20, 20-40, 40-60, 60-80.
+
+  Dữ liệu một con quái (Game.monsters là danh sách): x, y, lv, hp, maxHp, atk, s (độ lớn), face (hướng nhìn 1 hoặc -1),
+  moving (đang đi hay đứng), type (loại), ph (số riêng để các con không cử động y hệt nhau),
+  ai (hành vi), state, atkT (đếm ngược tới đòn kế), dead / deadT (hồi sinh), boss (true với Boss).
+*/
+(function (G) {
+  'use strict';
+  var C = G.CFG, M = C.MONSTER, Z = C.ZONES, HUB = C.HUB, V = C.VILLAGE, BOSS = C.BOSS, W = C.W, H = C.H;
+  var gx = G.gfx, ctx = gx.ctx, shadow = gx.shadow;
+
+  G.MONSTER_TYPES = [];
+  G.monsters = [];
+
+  // def: { id, name, zone (0 đến 3), r (bán kính thân), h (chiều cao để đặt tên), speed (pixel/giây),
+  //        draw(ctx, m, now) vẽ bằng code,  hoặc  img: 'img/monsters/ten.png' + w, h  để dùng hình có sẵn }
+  G.registerMonster = function (def) {
+    def.r = def.r || 14; def.h = def.h || 36; def.speed = def.speed || 30;
+    if (def.img) { def._img = new Image(); def._img.src = def.img; }
+    G.MONSTER_TYPES.push(def);
+  };
+
+  // máu và sức đánh theo cấp (sửa công thức ở đây để cân bằng game)
+  G.monsterStats = function (lv) {
+    return { hp: Math.round(40 * Math.pow(lv, 1.3)), atk: Math.round(3 + lv * 2.3) };
+  };
+
+  // ---------- sinh quái ----------
+  G.spawnMonsters = function () {
+    var r = G.mkRng(777), i, z, x, y, tries = 0, types = [[], [], [], []], list = G.monsters = [];
+    G.MONSTER_TYPES.forEach(function (t) { if (!t.boss) { types[t.zone].push(t); } });
+    var area = Z.map(function (zz, k) { var o = zz.to * 2, n = k ? Z[k - 1].to * 2 : 0; return (o * o - n * n) / 1e6; });
+    area[0] -= Math.PI * V.R * V.R / 1e6;
+    var caps = area.map(function (a, k) { return types[k].length ? Math.round(a * M.PER_M[k]) : 0; }), cnt = [0, 0, 0, 0];
+    var BK = 200, bucket = {};
+    function tooClose(px, py) {
+      var bx = Math.floor(px / BK), by = Math.floor(py / BK), a, b, l, k;
+      for (a = -1; a <= 1; a++) { for (b = -1; b <= 1; b++) {
+        l = bucket[(bx + a) + ',' + (by + b)];
+        if (l) { for (k = 0; k < l.length; k++) { if (G.dist(px, py, l[k].x, l[k].y) < M.MIN_GAP) { return true; } } }
+      } }
+      return false;
+    }
+    while (tries < 1500000) {
+      tries++;
+      x = 60 + r() * (W - 120); y = 60 + r() * (H - 120);
+      z = G.zoneIndexAt(x, y);
+      if (cnt[z] >= caps[z]) {
+        if (cnt.every(function (c, k) { return c >= caps[k]; })) { break; }
+        continue;
+      }
+      if (G.dist(x, y, HUB.x, HUB.y) < V.R + 160) { continue; }
+      if (G.dist(x, y, BOSS.x, BOSS.y) < BOSS.r + 100) { continue; }
+      if (G.safeAt(x, y, 40)) { continue; }                       // suối nguồn là vùng an toàn, không sinh quái ở đó
+      if (G.nearRoad(x, y, 70) || G.nearPond(x, y, 50) || tooClose(x, y)) { continue; }
+      var t = types[z][Math.floor(r() * types[z].length)], e = { x: x, y: y }, s;
+      G.collide(e, t.r + 6);
+      if (Math.abs(e.x - x) > 0.5 || Math.abs(e.y - y) > 0.5) { continue; }   // đang nằm trong cây hoặc đá
+      // cấp theo vị trí trong vùng: chebyshev từ tâm, 0 là mép trong, 1 là mép ngoài
+      var cheb = Math.max(Math.abs(x - HUB.x), Math.abs(y - HUB.y)), inner = z ? Z[z - 1].to : V.R + 100;
+      var prog = Math.min(1, Math.max(0, (cheb - inner) / (Z[z].to - inner))), lo = Z[z].monsterLv[0], hi = Z[z].monsterLv[1];
+      var lv = Math.min(hi, Math.max(lo, Math.round(lo + (hi - lo) * prog + (r() - 0.5) * 4)));
+      s = 1.15 + 0.3 * (lv - lo) / Math.max(1, hi - lo);   // quái to hơn cảnh vật cho dễ thấy
+      var st = G.monsterStats(lv), m = {
+        type: t, x: x, y: y, hx: x, hy: y, tx: x, ty: y, lv: lv, hp: st.hp, maxHp: st.hp, atk: st.atk, s: s,
+        r: t.r * s, face: r() < 0.5 ? 1 : -1, moving: false, wait: r() * 3, ph: r() * 6.28, z: z,
+        ai: Z[z].ai, state: 'idle', atkT: 0, dead: false, deadT: 0
+      };
+      list.push(m);
+      (bucket[Math.floor(x / BK) + ',' + Math.floor(y / BK)] || (bucket[Math.floor(x / BK) + ',' + Math.floor(y / BK)] = [])).push(m);
+      cnt[z]++;
+    }
+    // Boss Tầng 1 đứng giữa hang
+    var bt = G.MONSTER_TYPES.filter(function (t) { return t.boss; })[0];
+    if (bt) {
+      var bm = {
+        type: bt, name: BOSS.name, boss: true, x: BOSS.x, y: BOSS.y, hx: BOSS.x, hy: BOSS.y, tx: BOSS.x, ty: BOSS.y, lv: BOSS.level,
+        hp: BOSS.hp, maxHp: BOSS.hp, atk: BOSS.atk, s: 1, r: bt.r, face: -1, moving: false, wait: 2, ph: 0, z: 3,
+        ai: { mode: 'aggro', aggroR: BOSS.aggroR, giveUp: BOSS.giveUp, chaseMul: BOSS.speed / bt.speed, atkCd: BOSS.atkCd }, state: 'idle', atkT: 0, dead: false, deadT: 0
+      };
+      list.push(bm); G.boss = bm;
+    }
+  };
+
+  // ---------- hành vi: lang thang, đuổi đánh, quay về ----------
+  var CB = C.COMBAT;
+  // bắt quái đuổi người chơi; vùng swarm thì kéo luôn cả bầy quanh đó
+  function aggro(m, depth) {
+    if (m.dead) { return; }
+    m.state = 'chase'; m.wait = 0;
+    if (m.ai.mode === 'swarm' && !depth) {
+      var L = G.monsters, i, o, cr = m.ai.callR || 500;
+      for (i = 0; i < L.length; i++) {
+        o = L[i];
+        if (o !== m && !o.dead && o.state !== 'chase' && o.z === m.z && Math.abs(o.x - m.x) < cr && Math.abs(o.y - m.y) < cr && G.dist(o.x, o.y, m.x, m.y) < cr) { aggro(o, 1); }
+      }
+    }
+  }
+  G.aggroMonster = aggro;
+
+  G.monsterXp = function (m) { return Math.round(CB.XP_BASE * Math.pow(m.lv, 1.5) * (m.boss ? 30 : 1)); };
+
+  // người chơi (hoặc thứ gì khác) gây sát thương lên quái
+  G.damageMonster = function (m, dmg, crit) {
+    if (m.dead) { return; }
+    m.hp -= dmg; m.hurtT = 0.15;
+    if (G.floatText) { G.floatText(m.x, m.y - m.type.h * m.s - 6, (crit ? '' : '') + dmg, crit ? '#ffd76a' : '#ffffff', crit ? 20 : 14); }
+    if (m.hp <= 0) {
+      m.hp = 0; m.dead = true; m.deadT = m.boss ? C.BOSS.respawn : CB.RESPAWN; m.state = 'idle';
+      var xp = G.monsterXp(m);
+      if (G.floatText) { G.floatText(m.x, m.y - 30, '+' + xp + ' XP', '#7ec0ff', 15); }
+      G.addXp(xp);
+      if (G.rollDrops) { G.rollDrops(m); }                 // rớt vàng, đá, trang bị (inventory.js)
+      if (m.boss && G.bannerMsg) { G.bannerMsg('BOSS BỊ HẠ', C.BOSS.name, '+' + xp + ' kinh nghiệm', '#ffd76a', 3500); }
+    } else if (m.state !== 'chase') { aggro(m); }
+  };
+
+  function respawn(m) {
+    m.dead = false; m.hp = m.maxHp; m.x = m.hx; m.y = m.hy; m.tx = m.hx; m.ty = m.hy; m.state = 'idle'; m.wait = 1; m.atkT = 0;
+  }
+
+  // đi tới (tx, ty) với tốc độ sp; trả về khoảng cách còn lại
+  function moveTo(m, tx, ty, sp, dt) {
+    var dx = tx - m.x, dy = ty - m.y, d = Math.sqrt(dx * dx + dy * dy), step = sp * dt;
+    if (d > 0.01) {
+      var k = Math.min(step, d) / d; m.x += dx * k; m.y += dy * k; m.moving = true;
+      if (Math.abs(dx) > 1) { m.face = dx > 0 ? 1 : -1; }
+    }
+    return d;
+  }
+
+  // chỉ quái ở gần người chơi mới tính toán (cho nhẹ máy); quái đã bị hạ thì đếm ngược hồi sinh ở mọi nơi
+  G.updateMonsters = function (dt) {
+    var P = G.P, list = G.monsters, i, m, A = M.ACTIVE, ai, d, sp, safe = !!G.safeAt(P.x, P.y), ok = !safe && !P.dead && !(P.invul > 0), reach, a;
+    for (i = 0; i < list.length; i++) {
+      m = list[i];
+      if (m.dead) { m.deadT -= dt; if (m.deadT <= 0) { respawn(m); } continue; }
+      if (m.hurtT > 0) { m.hurtT -= dt; }
+      if (m.atkAnim > 0) { m.atkAnim -= dt; }
+      if (Math.abs(m.x - P.x) > A || Math.abs(m.y - P.y) > A) {
+        m.moving = false;
+        if (m.state !== 'idle') { m.state = 'return'; if (m.hp < m.maxHp) { m.hp = m.maxHp; } m.x = m.hx; m.y = m.hy; m.state = 'idle'; }   // người chơi đi xa: quái về nhà ngay
+        continue;
+      }
+      ai = m.ai; m.moving = false;
+      d = G.dist(m.x, m.y, P.x, P.y);
+      // tự bắt đầu đuổi (khu aggro và swarm)
+      if (m.state === 'idle' && ai.aggroR && ok && d < ai.aggroR) { aggro(m); }
+
+      if (m.state === 'chase') {
+        if (!ok || G.dist(m.x, m.y, m.hx, m.hy) > ai.giveUp) { m.state = 'return'; }
+        else {
+          reach = m.r + P.r + 6;
+          // mỗi con đứng ở một góc riêng quanh người chơi để cả bầy vây quanh thay vì chồng lên nhau
+          a = m.ph * 3;
+          var gx = P.x + Math.cos(a) * reach * 0.7, gy = P.y + Math.sin(a) * reach * 0.7;
+          if (d > reach) { moveTo(m, gx, gy, m.type.speed * ai.chaseMul, dt); }
+          else {
+            if (Math.abs(P.x - m.x) > 1) { m.face = P.x > m.x ? 1 : -1; }
+            m.atkT -= dt;
+            if (m.atkT <= 0) { m.atkT = ai.atkCd; m.atkAnim = 0.25; if (G.hurtPlayer) { G.hurtPlayer(m.atk, m); } }
+          }
+          G.collide(m, m.r + 4);
+        }
+      } else if (m.state === 'return') {
+        if (moveTo(m, m.hx, m.hy, m.type.speed * 3, dt) < 10) { m.state = 'idle'; m.wait = 1; }
+        m.hp = Math.min(m.maxHp, m.hp + m.maxHp * 0.4 * dt);
+        G.collide(m, m.r + 4);
+      } else {
+        // đi lang thang
+        if (m.wait > 0) { m.wait -= dt; }
+        else {
+          if (moveTo(m, m.tx, m.ty, m.type.speed, dt) < m.type.speed * dt + 1) {
+            m.wait = 1.5 + Math.random() * 3.5; m.moving = false;
+            var an = Math.random() * 6.2832, rr = Math.random() * M.LEASH;
+            m.tx = m.hx + Math.cos(an) * rr; m.ty = m.hy + Math.sin(an) * rr;
+          }
+          G.collide(m, m.r + 4);
+        }
+        if (m.hp < m.maxHp) { m.hp = Math.min(m.maxHp, m.hp + m.maxHp * 0.1 * dt); }
+      }
+      var sp2 = G.safeAt(m.x, m.y, m.r);                         // không cho quái bước vào vùng an toàn của Trụ Nước Thánh
+      if (sp2) {
+        var ex = m.x - sp2.x, ey = m.y - sp2.y, ed = Math.sqrt(ex * ex + ey * ey) || 1;
+        m.x = sp2.x + ex / ed * (sp2.r + m.r + 1); m.y = sp2.y + ey / ed * (sp2.r + m.r + 1);
+        if (m.state === 'idle') { m.wait = 0.4; m.tx = m.hx; m.ty = m.hy; }
+      }
+    }
+  };
+
+  // ---------- vẽ ----------
+  // render.js gọi hàm này theo thứ tự xa tới gần, cùng với cây, nhà và nhân vật
+  G.drawMonster = function (m, now) {
+    var t = m.type, z = Z[m.z], im = t._img, ty, pulse = 0.5 + 0.5 * Math.sin(now / 420 + m.ph), txt = 'Lv ' + m.lv + ' ' + (m.name || t.name), w, col = m.boss ? '#ff4d4d' : z.color;
+    // vòng sáng dưới chân và quầng sáng sau lưng (màu của vùng) để quái nổi hẳn lên khỏi cảnh vật
+    ctx.fillStyle = col; ctx.globalAlpha = 0.20;
+    ctx.beginPath(); ctx.ellipse(m.x, m.y + 2, m.r * 2.0, m.r * 0.85, 0, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(m.x, m.y - t.h * m.s * 0.45, m.r * 1.25, t.h * m.s * 0.62, 0, 0, 6.2832); ctx.fill();
+    ctx.globalAlpha = 0.55 + 0.3 * pulse; ctx.strokeStyle = col; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(m.x, m.y + 2, m.r * (1.5 + 0.25 * pulse), m.r * (0.62 + 0.1 * pulse), 0, 0, 6.2832); ctx.stroke();
+    ctx.globalAlpha = 1;
+    if (G.target === m) {                                       // vòng trắng dưới chân con quái đang bị đánh
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.9;
+      ctx.beginPath(); ctx.ellipse(m.x, m.y + 2, m.r * 1.9, m.r * 0.8, 0, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    shadow(m.x, m.y + 2, m.r * 1.15, m.r * 0.45);
+    var lx = 0;
+    if (m.atkAnim > 0) { lx = Math.sin(m.atkAnim / 0.25 * Math.PI) * 10 * m.face; }   // lao tới khi ra đòn
+    ctx.save(); ctx.translate(m.x + lx, m.y);
+    if (m.hurtT > 0) { ctx.globalAlpha = 0.6; }
+    ctx.save(); ctx.scale(m.face * m.s, m.s);
+    if (im && im.complete && im.naturalWidth) { ctx.drawImage(im, -(t.w || 48) / 2, -(t.h || 48), t.w || 48, t.h || 48); }
+    else if (t.draw) { t.draw(ctx, m, now); }
+    ctx.restore(); ctx.globalAlpha = 1;
+    // huy hiệu tên + cấp và thanh máu phía trên đầu
+    ty = -t.h * m.s - 10;
+    ctx.font = '700 12px "Chakra Petch", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    w = ctx.measureText(txt).width + 14;
+    ctx.fillStyle = 'rgba(8,12,22,0.82)'; ctx.fillRect(-w / 2, ty - 22, w, 17);
+    ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.strokeRect(-w / 2, ty - 22, w, 17);
+    ctx.fillStyle = '#fff'; ctx.fillText(txt, 0, ty - 13);
+    var bw = m.boss ? 120 : 48, hf = Math.max(0, m.hp / m.maxHp);
+    ctx.fillStyle = 'rgba(8,12,22,0.85)'; ctx.fillRect(-bw / 2 - 1, ty - 3, bw + 2, 8);
+    ctx.fillStyle = '#e0483c'; ctx.fillRect(-bw / 2, ty - 2, bw * hf, 6);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.fillRect(-bw / 2, ty - 2, bw * hf, 2);
+    ctx.textBaseline = 'alphabetic';
+    ctx.restore();
+  };
+})(window.Game);
