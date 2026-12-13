@@ -1,172 +1,108 @@
 /*
   GIAO DIỆN TRÊN MÀN HÌNH (HUD)
-  - Khung ô đang đứng (ví dụ E4) và tên nơi đang đứng, khung vùng và độ khó (ví dụ Vùng 2 ★★☆☆),
-    nút "Về trung tâm".
-  - Biểu ngữ hiện ra vài giây mỗi khi bước sang vùng mới.
-  - Bản đồ nhỏ: 4 vùng tô màu tối dần từ giữa ra ngoài, lưới 8 x 8 như bàn cờ, nhãn cột A đến H ở trên,
-    nhãn hàng 1 đến 8 bên trái, viền vàng quanh ô đang đứng, chấm đỏ là hang boss.
-    Lưới và nhãn chỉ có ở bản đồ nhỏ, màn chơi chính không vẽ lưới.
-  Sau này thêm thanh máu, vàng, túi đồ, menu... thì thêm vào đây (kèm phần HTML trong index.html).
+  - Khung tên nơi đang đứng (làng, đường lớn, bãi quái...) và khoảng cấp quái của bãi đó, mũi tên chỉ Trụ Nước Thánh gần nhất.
+  - Bản đồ nhỏ: chỉ soi phạm vi quanh nhân vật (nhân vật ở giữa), nền phẳng, chấm bi theo chức năng, không lưới, không chữ:
+      chấm trắng = bạn · chấm vàng có chữ $ = NPC Cửa Hàng · chấm xanh ngọc = Trụ Nước Thánh
+      chấm màu = bầy quái (xanh lá Lv thấp, cam, tím, đỏ Lv cao) · chấm đỏ có vòng = Boss · nét xanh = sông suối, ô vàng nâu = cầu
+    Chạm vào bản đồ nhỏ để mở Bản Đồ Lớn (js/bigmap.js).
+  Biểu ngữ giữa màn hình: G.bannerMsg(...) (dùng cho vùng an toàn, Boss bị hạ).
 */
 (function (G) {
   'use strict';
   var C = G.CFG, W = C.W, HUB = C.HUB, ROADS = C.ROADS, PONDS = C.PONDS, BOSS = C.BOSS, Z = C.ZONES;
-  var $ = G.$, dist = G.dist, gr = G.GRID;
+  var $ = G.$, dist = G.dist;
 
-  // ---------- bản đồ nhỏ ----------
-  // Toàn bộ khung 128 x 128 đơn vị, trong đó M là lề dành cho nhãn, phần còn lại (MA) là bản đồ.
-  // Canvas có độ phân giải gấp đôi (xem index.html) để chữ nhỏ vẫn nét, nên mọi thứ vẽ có hệ số SC.
-  var MMS = 128, M = 12, MA = MMS - M;
-  var MK = MA / W;                 // tỉ lệ thu nhỏ từ map thật xuống bản đồ nhỏ
-  var mmCv = $('mm'), mctx = mmCv.getContext('2d');
-  var SC = mmCv.width / MMS;
-  var cs = MA / gr.n;              // cạnh một ô trên bản đồ nhỏ
+  // màu theo chức năng, dùng chung cho bản đồ nhỏ và Bản Đồ Lớn
+  G.MAPCOL = { player: '#ffffff', shop: '#ffd76a', spring: '#7fe8ff', boss: '#ff4d4d', bg: '#102019', road: 'rgba(210,190,140,0.16)', river: 'rgba(70,150,215,0.85)', bridge: '#c79a58', pond: 'rgba(70,120,170,0.32)', village: 'rgba(200,170,110,0.35)' };
+  G.TIER_NAMES = ['Slime', 'Sói', 'Oan hồn', 'Quỷ'];
 
-  // phần cố định của bản đồ nhỏ, vẽ một lần
-  var mmStatic = (function () {
-    var c = document.createElement('canvas');
-    c.width = mmCv.width; c.height = mmCv.height;
-    var g = c.getContext('2d'), i, j, h;
+  // ---------- bản đồ nhỏ: chỉ soi phạm vi quanh nhân vật (nhân vật luôn ở giữa, hướng Bắc ở trên) ----------
+  // MM_RANGE là nửa bề rộng vùng nhìn thấy (pixel thật); chạm vào để mở Bản Đồ Lớn xem toàn bộ.
+  var MMS = 128, MM_RANGE = 2400, MK = MMS / (MM_RANGE * 2);
+  var mmCv = $('mm'), mctx = mmCv.getContext('2d'), SC = mmCv.width / MMS;
+  function dotAt(g, x, y, r, fill, line) {
+    g.fillStyle = fill; g.strokeStyle = line || '#07100c'; g.lineWidth = 0.9;
+    g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill(); g.stroke();
+  }
+  // đưa tọa độ thật về tọa độ bản đồ nhỏ (nhân vật ở giữa)
+  var ox = 0, oy = 0;
+  function mx(x) { return MMS / 2 + (x - ox) * MK; }
+  function my(y) { return MMS / 2 + (y - oy) * MK; }
+  // chấm nằm ngoài vùng nhìn thì dạt vào mép (chấm nhỏ hơn) để biết hướng tới
+  function edgeDot(g, wx, wy, r, fill, line) {
+    var x = mx(wx), y = my(wy), inside = x > 3 && x < MMS - 3 && y > 3 && y < MMS - 3;
+    if (!inside) {
+      var dx = x - MMS / 2, dy = y - MMS / 2, k = (MMS / 2 - 5) / Math.max(Math.abs(dx), Math.abs(dy));
+      x = MMS / 2 + dx * k; y = MMS / 2 + dy * k; r = r * 0.7;
+    }
+    dotAt(g, x, y, r, fill, line);
+    return inside;
+  }
+
+  G.drawMinimap = function () {
+    var P = G.P, g = mctx, MC = G.MAPCOL, i, s, p, x0, y0, x1, y1, ex = MM_RANGE + 400;
+    ox = P.x; oy = P.y;
     g.setTransform(SC, 0, 0, SC, 0, 0);
-    g.fillStyle = '#0a1020'; g.fillRect(0, 0, MMS, MMS);
-    g.translate(M, M);
-
-    // 4 vùng: tô từng ô theo bảng vùng, mỗi vùng một màu tối dần
-    for (i = 0; i < G.ZN; i++) {
-      for (j = 0; j < G.ZN; j++) {
-        g.fillStyle = Z[G.zoneGrid[i][j]].mm;
-        g.fillRect(j * G.ZCELL * MK, i * G.ZCELL * MK, G.ZCELL * MK + 0.5, G.ZCELL * MK + 0.5);
-      }
-    }
-
+    g.fillStyle = MC.bg; g.fillRect(0, 0, MMS, MMS);
     g.lineCap = 'round'; g.lineJoin = 'round';
-    [0, 1].forEach(function (ty) {                              // đường nhánh mảnh và tối, đường chính (Thiên Lộ) vàng sáng và dày
-      g.strokeStyle = ty ? '#ffd76a' : '#8a7352'; g.lineWidth = ty ? 2.4 : 1.4;
-      g.beginPath();
-      ROADS.forEach(function (s) { if ((s[2] | 0) === ty) { g.moveTo(s[0][0] * MK, s[0][1] * MK); g.lineTo(s[1][0] * MK, s[1][1] * MK); } });
-      g.stroke();
-    });
-    g.lineCap = 'butt'; g.lineJoin = 'miter';
-    (G.ZGATES || []).forEach(function (gt) {                    // cổng khu: vạch trắng ngang đường kèm số khu
-      g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.beginPath();
-      g.moveTo(gt.x * MK - Math.sin(gt.ang) * 5, gt.y * MK + Math.cos(gt.ang) * 5); g.lineTo(gt.x * MK + Math.sin(gt.ang) * 5, gt.y * MK - Math.cos(gt.ang) * 5); g.stroke();
-      g.fillStyle = '#ffffff'; g.font = '700 6px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(String(gt.zone + 1), gt.x * MK + Math.sin(gt.ang) * 9, gt.y * MK - Math.cos(gt.ang) * 9);
-    });
-    PONDS.forEach(function (p) {
-      g.fillStyle = '#2a6fa3'; g.beginPath(); g.arc(p.x * MK, p.y * MK, Math.max(1.5, p.r * MK), 0, 6.2832); g.fill();
-    });
-    g.fillStyle = '#a58f5e'; g.beginPath(); g.arc(HUB.x * MK, HUB.y * MK, Math.max(3.5, C.VILLAGE.R * 0.6 * MK), 0, 6.2832); g.fill();   // làng
-    g.fillStyle = '#4aa4d8'; g.beginPath(); g.arc(HUB.x * MK, HUB.y * MK, Math.max(1.8, C.VILLAGE.LAKE.r * MK), 0, 6.2832); g.fill();      // hồ giữa làng
-
-    // NPC Cửa Hàng: chấm vàng có viền trắng giữa làng
-    g.fillStyle = '#ffd76a'; g.strokeStyle = '#ffffff'; g.lineWidth = 1.2; g.beginPath(); g.arc(G.SHOP_NPC.x * MK, G.SHOP_NPC.y * MK, 3.2, 0, 6.2832); g.fill(); g.stroke();
-    g.fillStyle = '#5a3d05'; g.font = '700 5px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', G.SHOP_NPC.x * MK, G.SHOP_NPC.y * MK + 0.3);
-
-    // suối nguồn (vùng an toàn): chấm xanh ngọc có viền
-    G.SPRINGS.forEach(function (sp) {
-      g.fillStyle = 'rgba(120,235,255,0.30)'; g.beginPath(); g.arc(sp.x * MK, sp.y * MK, Math.max(4.5, sp.r * MK), 0, 6.2832); g.fill();
-      g.strokeStyle = '#d8fbff'; g.lineWidth = 1.2; g.beginPath(); g.arc(sp.x * MK, sp.y * MK, Math.max(4.5, sp.r * MK), 0, 6.2832); g.stroke();
-      g.fillStyle = '#7fe8ff'; g.strokeStyle = '#06222c'; g.lineWidth = 1; g.beginPath(); g.arc(sp.x * MK, sp.y * MK, 2.8, 0, 6.2832); g.fill(); g.stroke();
-    });
-
-    // lưới bàn cờ: ô sáng tối xen kẽ và đường kẻ
-    for (i = 0; i < gr.n; i++) {
-      for (j = 0; j < gr.n; j++) {
-        g.fillStyle = (i + j) % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.14)';
-        g.fillRect(i * cs, j * cs, cs, cs);
-      }
-    }
-    g.strokeStyle = 'rgba(255,255,255,0.32)'; g.lineWidth = 0.6;
-    g.beginPath();
-    for (i = 0; i <= gr.n; i++) {
-      g.moveTo(i * cs, 0); g.lineTo(i * cs, MA);
-      g.moveTo(0, i * cs); g.lineTo(MA, i * cs);
+    x0 = P.x - ex; x1 = P.x + ex; y0 = P.y - ex; y1 = P.y + ex;
+    // lối mòn
+    g.strokeStyle = 'rgba(210,190,140,0.35)'; g.lineWidth = 0.8; g.beginPath();
+    for (i = 0; i < ROADS.length; i++) {
+      s = ROADS[i];
+      if (Math.max(s[0][0], s[1][0]) < x0 || Math.min(s[0][0], s[1][0]) > x1 || Math.max(s[0][1], s[1][1]) < y0 || Math.min(s[0][1], s[1][1]) > y1) { continue; }
+      g.moveTo(mx(s[0][0]), my(s[0][1])); g.lineTo(mx(s[1][0]), my(s[1][1]));
     }
     g.stroke();
-
-    // hang boss: chấm đỏ có viền
-    g.fillStyle = '#ef5b5b'; g.strokeStyle = '#2a0a0a'; g.lineWidth = 0.8;
-    g.beginPath(); g.arc(BOSS.x * MK, BOSS.y * MK, 3, 0, 6.2832); g.fill(); g.stroke();
-    g.strokeStyle = '#ef5b5b'; g.lineWidth = 1; g.beginPath(); g.arc(BOSS.x * MK, BOSS.y * MK, Math.max(6, BOSS.r * MK * 1.4), 0, 6.2832); g.stroke();   // vòng đỏ quanh hang
-    if (G.BOSS_GATE) {                                                                                                                                       // cổng hang: vạch trắng chắn ngang đường nhánh
-      g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(G.BOSS_GATE.x * MK - 4, G.BOSS_GATE.y * MK); g.lineTo(G.BOSS_GATE.x * MK + 4, G.BOSS_GATE.y * MK); g.stroke();
+    // sông suối
+    g.strokeStyle = MC.river;
+    C.RIVER_SEGS.forEach(function (r) {
+      if (Math.max(r[0], r[2]) < x0 || Math.min(r[0], r[2]) > x1 || Math.max(r[1], r[3]) < y0 || Math.min(r[1], r[3]) > y1) { return; }
+      g.lineWidth = Math.max(1.4, r[4] * 2 * MK * 1.3); g.beginPath(); g.moveTo(mx(r[0]), my(r[1])); g.lineTo(mx(r[2]), my(r[3])); g.stroke();
+    });
+    g.fillStyle = MC.pond; PONDS.forEach(function (q) { if (q.r && Math.abs(q.x - P.x) < ex + q.r && Math.abs(q.y - P.y) < ex + q.r) { g.beginPath(); g.arc(mx(q.x), my(q.y), Math.max(1.5, q.r * MK), 0, 6.2832); g.fill(); } });
+    g.fillStyle = MC.bridge; C.BRIDGES.forEach(function (b) { if (Math.abs(b.x - P.x) < ex && Math.abs(b.y - P.y) < ex) { g.fillRect(mx(b.x) - 2, my(b.y) - 2, 4, 4); } });
+    g.fillStyle = MC.village; g.beginPath(); g.arc(mx(HUB.x), my(HUB.y), Math.max(4, C.VILLAGE.R * 0.6 * MK), 0, 6.2832); g.fill();
+    // chấm bi theo chức năng
+    for (i = 0; i < G.packs.length; i++) {
+      p = G.packs[i];
+      if (Math.abs(p.x - P.x) < MM_RANGE + p.r && Math.abs(p.y - P.y) < MM_RANGE + p.r) {
+        g.fillStyle = p.color; g.globalAlpha = 0.22; g.beginPath(); g.arc(mx(p.x), my(p.y), p.r * MK, 0, 6.2832); g.fill(); g.globalAlpha = 1;   // vòng mờ cho biết cỡ bãi
+        dotAt(g, mx(p.x), my(p.y), 2.6, p.color);
+      }
     }
-    return c;
-  })();
-
-  function drawMinimap() {
-    var cam = G.cam, view = G.view, P = G.P, i;
-    var cell = G.cellOf(P.x, P.y);
-
-    mctx.setTransform(SC, 0, 0, SC, 0, 0);
-    mctx.clearRect(0, 0, MMS, MMS);
-    mctx.drawImage(mmStatic, 0, 0, MMS, MMS);
-
-    // nhãn: chữ cột ở trên, số hàng bên trái; cột và hàng đang đứng tô vàng
-    mctx.font = '600 9px "Chakra Petch", system-ui, sans-serif';
-    mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
-    for (i = 0; i < gr.n; i++) {
-      mctx.fillStyle = i === cell.col ? '#f5c451' : 'rgba(232,238,251,0.78)';
-      mctx.fillText(G.colLetter(i), M + (i + 0.5) * cs, M / 2 + 0.5);
-      mctx.fillStyle = i === cell.row ? '#f5c451' : 'rgba(232,238,251,0.78)';
-      mctx.fillText(String(G.rowNumber(i)), M / 2, M + (i + 0.5) * cs + 0.5);
-    }
-
-    mctx.save();
-    mctx.translate(M, M);
-    // viền vàng quanh ô nhân vật đang đứng
-    mctx.strokeStyle = '#f5c451'; mctx.lineWidth = 1.2;
-    mctx.strokeRect(cell.x0 * MK + 0.6, cell.y0 * MK + 0.6, cell.size * MK - 1.2, cell.size * MK - 1.2);
-    // khung chữ nhật mỏng: phần map đang hiển thị trên màn hình
-    mctx.strokeStyle = 'rgba(255,255,255,0.7)'; mctx.lineWidth = 0.6;
-    mctx.strokeRect(cam.x * MK, cam.y * MK, Math.min(view.w, W) * MK, Math.min(view.h, C.H) * MK);
-    // vòng xanh ngọc nhấp nháy quanh Trụ Nước Thánh gần nhất để dễ tìm
-    var nsp = G.nearestSpring(P.x, P.y);
+    G.SPRINGS.forEach(function (sp) { edgeDot(g, sp.x, sp.y, 2.4, MC.spring); });
+    edgeDot(g, G.SHOP_NPC.x, G.SHOP_NPC.y, 3, MC.shop, '#5a3d05');
+    if (Math.abs(G.SHOP_NPC.x - P.x) < MM_RANGE && Math.abs(G.SHOP_NPC.y - P.y) < MM_RANGE) { g.fillStyle = '#5a3d05'; g.font = '700 4.4px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', mx(G.SHOP_NPC.x), my(G.SHOP_NPC.y) + 0.3); }
+    var bi = edgeDot(g, BOSS.x, BOSS.y, 3.4, MC.boss, '#2a0a0a');
+    if (bi) { g.strokeStyle = MC.boss; g.lineWidth = 0.9; g.beginPath(); g.arc(mx(BOSS.x), my(BOSS.y), 6, 0, 6.2832); g.stroke(); }
+    if (G.nav) { edgeDot(g, G.nav.x, G.nav.y, 3.4, '#ffd76a', '#ffffff'); }     // đích dẫn đường: chấm vàng viền trắng
+    var nsp = G.nearestSpring(P.x, P.y);                       // vòng xanh ngọc nhấp nháy quanh Trụ Nước Thánh gần nhất
     if (nsp) {
       var pp = (performance.now() % 1400) / 1400;
-      mctx.strokeStyle = 'rgba(127,232,255,' + (0.9 * (1 - pp)) + ')'; mctx.lineWidth = 1.4;
-      mctx.beginPath(); mctx.arc(nsp.sp.x * MK, nsp.sp.y * MK, 5 + pp * 9, 0, 6.2832); mctx.stroke();
+      g.strokeStyle = 'rgba(127,232,255,' + (0.9 * (1 - pp)) + ')'; g.lineWidth = 1.2;
+      g.beginPath(); g.arc(mx(nsp.sp.x), my(nsp.sp.y), 3 + pp * 7, 0, 6.2832); g.stroke();
     }
-    // chấm trắng: nhân vật
-    mctx.fillStyle = '#ffffff';
-    mctx.beginPath(); mctx.arc(P.x * MK, P.y * MK, 2.2, 0, 6.2832); mctx.fill();
-    mctx.strokeStyle = '#0b1220'; mctx.lineWidth = 0.8; mctx.stroke();
-    mctx.restore();
-  }
+    g.fillStyle = '#ffffff'; g.strokeStyle = '#0b1220'; g.lineWidth = 0.9;      // nhân vật luôn ở giữa
+    g.beginPath(); g.arc(MMS / 2, MMS / 2, 2.8, 0, 6.2832); g.fill(); g.stroke();
+  };
+  function drawMinimap() { G.drawMinimap(); }
+  mmCv.addEventListener('click', function () { if (G.openBigMap) { G.openBigMap(); } });
 
   // ---------- tên nơi đang đứng ----------
   G.zoneName = function () {
-    var P = G.P, cell = G.cellOf(P.x, P.y), tag = cell.label + ' · ';
-    if (dist(P.x, P.y, HUB.x, HUB.y) < C.VILLAGE.R - 20) { return tag + C.VILLAGE.NAME; }
-    if (dist(P.x, P.y, BOSS.x, BOSS.y) < BOSS.r) { return tag + 'Hang Chúa Tể'; }
-    if (G.BOSS_GATE && dist(P.x, P.y, G.BOSS_GATE.x, G.BOSS_GATE.y) < 260) { return tag + 'Cổng Hang Chúa Tể'; }
-    if (G.safeAt(P.x, P.y)) { return tag + 'Trụ Nước Thánh'; }
-    if (G.nearRoad(P.x, P.y, 38)) { return tag + 'Đường lớn'; }
-    if (G.CELL_NAMES[cell.label]) { return tag + G.CELL_NAMES[cell.label]; }
-    return tag + G.zoneAt(P.x, P.y).name;
+    var P = G.P, pk = G.packAt(P.x, P.y, 60);
+    if (dist(P.x, P.y, HUB.x, HUB.y) < C.VILLAGE.R - 20) { return C.VILLAGE.NAME; }
+    if (dist(P.x, P.y, BOSS.x, BOSS.y) < BOSS.r) { return 'Hang Chúa Tể'; }
+    if (G.BOSS_GATE && dist(P.x, P.y, G.BOSS_GATE.x, G.BOSS_GATE.y) < 260) { return 'Cổng Hang Chúa Tể'; }
+    if (G.safeAt(P.x, P.y)) { return 'Trụ Nước Thánh'; }
+    if (pk) { return pk.name; }
+    if (G.nearRoad(P.x, P.y, 38)) { return 'Đường lớn'; }
+    return 'Vùng hoang dã';
   };
 
-  // ---------- biểu ngữ khi sang vùng mới ----------
-  var banner = $('zoneBanner'), bannerTimer = 0, lastZone = -1, lastBanner = -9999;
-  function showBanner(i) {
-    var z = Z[i], a = document.createElement('small'), b = document.createElement('b'), c = document.createElement('span');
-    a.textContent = 'VÙNG ' + (i + 1);
-    b.textContent = z.name;
-    c.textContent = 'Độ khó ' + G.stars(z.danger) + ' · Quái cấp ' + z.monsterLv[0] + ' – ' + z.monsterLv[1];
-    banner.innerHTML = '';
-    banner.appendChild(a); banner.appendChild(b); banner.appendChild(c);
-    banner.style.color = z.color;
-    banner.hidden = false;
-    banner.classList.remove('show');
-    void banner.offsetWidth;            // để hiệu ứng chạy lại từ đầu
-    banner.classList.add('show');
-    clearTimeout(bannerTimer);
-    bannerTimer = setTimeout(function () { banner.hidden = true; }, 3300);
-    lastBanner = performance.now();
-  }
-
-  var wasSafe = false, savedZone = -1;
+  var banner = $('zoneBanner'), bannerTimer = 0, lastBanner = -9999;
+  var wasSafe = false, savedPack = -2;
   // biểu ngữ chữ bất kỳ giữa màn hình: dòng nhỏ, dòng to, dòng phụ, màu, thời gian hiện (ms)
   G.bannerMsg = function (a, b, c, color, ms) {
     var x = document.createElement('small'), y = document.createElement('b'), z = document.createElement('span');
@@ -181,19 +117,17 @@
 
   // cập nhật chữ, bản đồ nhỏ, biểu ngữ (gọi vài lần mỗi giây là đủ)
   G.updateHud = function () {
-    var P = G.P, zi = G.zoneIndexAt(P.x, P.y), z = Z[zi];
+    var P = G.P, pk = G.packAt(P.x, P.y, 60);
     $('zoneTxt').textContent = G.zoneName();
     var d = $('dangerTxt');
     var safe = G.safeAt(P.x, P.y);
-    if (safe) { d.textContent = 'Vùng an toàn'; d.style.color = '#7fe8ff'; }
-    else { d.textContent = 'Vùng ' + (zi + 1) + ' · ' + G.stars(z.danger); d.style.color = z.color; }
+    if (safe) { d.hidden = false; d.textContent = 'Vùng an toàn'; d.style.color = '#7fe8ff'; }
+    else if (pk) { d.hidden = false; d.textContent = G.TIER_NAMES[pk.tier] + ' · Lv ' + pk.lv[0] + '–' + pk.lv[1]; d.style.color = pk.color; }
+    else { d.hidden = true; }
     if (safe && !wasSafe && performance.now() - lastBanner > 1500) { showSafeBanner(); }
     wasSafe = !!safe;
-    if (zi !== savedZone) { if (savedZone !== -1) { G.saveGame('zone'); } savedZone = zi; }
-    // lần đầu chỉ ghi nhớ vùng; đổi vùng thì hiện biểu ngữ (không hiện lại liên tục khi đứng sát ranh giới)
-    // (nếu mới hiện biểu ngữ chưa lâu thì chờ, khi đủ giãn cách sẽ hiện biểu ngữ của vùng đang đứng)
-    if (lastZone === -1) { lastZone = zi; }
-    else if (zi !== lastZone && performance.now() - lastBanner > 2500) { showBanner(zi); lastZone = zi; }
+    var pid = pk ? pk.id : -1;
+    if (pid !== savedPack) { if (savedPack !== -2) { G.saveGame('zone'); } savedPack = pid; }
     // chỉ đường tới Trụ Nước Thánh gần nhất (mũi tên xoay + khoảng cách); gần hết máu thì nhấp nháy đỏ
     var ns = G.nearestSpring(P.x, P.y), st = $('springTxt');
     if (ns && !safe) {
@@ -203,7 +137,9 @@
       st.classList.toggle('low', G.char.hp < G.stats().maxHp * 0.4);
     } else { st.hidden = true; }
     if (G.updateCharHud) { G.updateCharHud(); }
+    if (G.navUpdate) { G.navUpdate(); }
     drawMinimap();
+    if (G.refreshBigMap) { G.refreshBigMap(); }
   };
 
   // ---------- nút toàn màn hình (ẩn nếu trình duyệt không hỗ trợ, ví dụ iPhone) ----------

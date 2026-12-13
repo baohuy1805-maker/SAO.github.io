@@ -58,6 +58,23 @@
     return { x: RP[RP.length - 1][0], y: RP[RP.length - 1][1], ang: 0 };
   };
 
+  // BẦY QUÁI (CFG.PACKS): gán loại theo cấp (CFG.TIER_LV) và màu theo loại
+  G.packs = C.PACKS;
+  G.packs.forEach(function (p, n) {
+    var mid = (p.lv[0] + p.lv[1]) / 2, TL = C.TIER_LV;
+    p.id = n; p.tier = mid <= TL[0] ? 0 : (mid <= TL[1] ? 1 : (mid <= TL[2] ? 2 : 3)); p.color = Z[p.tier].color;
+  });
+  // bầy mà điểm (x, y) đang ở trong hoặc sát rìa (pad pixel); không có thì null
+  G.packAt = function (x, y, pad) {
+    var best = null, bd = 1e9, i, p, d;
+    pad = pad === undefined ? 140 : pad;
+    for (i = 0; i < G.packs.length; i++) {
+      p = G.packs[i]; d = Math.hypot(x - p.x, y - p.y);
+      if (d < p.r + pad && d < bd) { bd = d; best = p; }
+    }
+    return best;
+  };
+
   // độ khó thành sao, ví dụ 2 thành ★★☆☆
   G.stars = function (n) {
     var s = '', i;

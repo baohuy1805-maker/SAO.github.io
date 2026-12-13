@@ -57,24 +57,56 @@
     // địa hình theo khu (mảng đất, thảm lá, đầm lầy, đất nứt): vẽ trước đường để đường nằm đè lên
     G.drawBiomeGround(cx, cy, now);
 
-    // đường: viền tối, lớp đất, rồi lớp sáng; đường chính (loại 1) rộng và sáng hơn, đường nhánh hẹp và sẫm hơn
+    // lối mòn (không còn đường lớn): vệt đất mờ rộng + lõi đất nén hẹp, mỗi lớp vẽ một lần cho cả đường nên không bị chồng đậm ở các khớp
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    var RW = [[66, '#6e5a3c', 54, '#8a7352'], [94, '#6a5538', 80, '#b09660']], vis = [];
+    var vis = [];
     ROADS.forEach(function (s) {
       var a = s[0], b = s[1];
       if (Math.max(a[0], b[0]) < cx - 60 || Math.min(a[0], b[0]) > cx + vw + 60 || Math.max(a[1], b[1]) < cy - 60 || Math.min(a[1], b[1]) > cy + vh + 60) { return; }
       vis.push(s);
     });
-    [0, 1].forEach(function (ty) {
-      var w = RW[ty];
+    [[44, 'rgba(112,92,58,0.16)', 0], [30, 'rgba(120,98,62,0.30)', 0], [19, 'rgba(138,112,72,0.55)', 0], [9, 'rgba(176,150,104,0.35)', 1]].forEach(function (w) {
       ctx.strokeStyle = w[1]; ctx.lineWidth = w[0];
-      vis.forEach(function (s) { if ((s[2] | 0) === ty) { ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]); ctx.lineTo(s[1][0], s[1][1]); ctx.stroke(); } });
-      ctx.strokeStyle = w[3]; ctx.lineWidth = w[2];
-      vis.forEach(function (s) { if ((s[2] | 0) === ty) { ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]); ctx.lineTo(s[1][0], s[1][1]); ctx.stroke(); } });
+      ctx.beginPath();
+      vis.forEach(function (s) { if (!w[2] || s[2] === 1) { ctx.moveTo(s[0][0], s[0][1]); ctx.lineTo(s[1][0], s[1][1]); } });
+      ctx.stroke();
     });
-    ctx.strokeStyle = 'rgba(255,240,200,0.22)'; ctx.lineWidth = 3; ctx.setLineDash([26, 30]);      // vạch đứt giữa đường chính
-    vis.forEach(function (s) { if (s[2] === 1) { ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]); ctx.lineTo(s[1][0], s[1][1]); ctx.stroke(); } });
-    ctx.setLineDash([]); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+    ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+
+    // sông suối: bờ cát, nước, lõi sáng và vệt sóng trôi theo dòng
+    var rv = [];
+    C.RIVER_SEGS.forEach(function (s) {
+      var m = s[4] + 20;
+      if (Math.max(s[0], s[2]) + m < cx || Math.min(s[0], s[2]) - m > cx + vw || Math.max(s[1], s[3]) + m < cy || Math.min(s[1], s[3]) - m > cy + vh) { return; }
+      rv.push(s);
+    });
+    if (rv.length) {
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      // vẽ theo từng đoạn (mỗi đoạn có bề rộng riêng): bờ, nước, lõi
+      rv.forEach(function (s) { ctx.strokeStyle = '#a8966a'; ctx.lineWidth = s[4] * 2 + 26; ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke(); });
+      rv.forEach(function (s) { ctx.strokeStyle = '#2b78a8'; ctx.lineWidth = s[4] * 2; ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke(); });
+      rv.forEach(function (s) { ctx.strokeStyle = '#3f93c6'; ctx.lineWidth = s[4] * 1.1; ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke(); });
+      ctx.strokeStyle = 'rgba(235,248,255,0.42)'; ctx.lineWidth = 3; ctx.setLineDash([22, 54]); ctx.lineDashOffset = -(now / 28) % 76;
+      ctx.beginPath(); rv.forEach(function (s) { ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); }); ctx.stroke();
+      ctx.setLineDash([]); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+    }
+
+    // cầu gỗ bắc qua sông: ván, lan can hai bên có cọc
+    C.BRIDGES.forEach(function (bg) {
+      var m = bg.len / 2 + 60;
+      if (bg.x + m < cx || bg.x - m > cx + vw || bg.y + m < cy || bg.y - m > cy + vh) { return; }
+      var hl = bg.len / 2, hwid = bg.w / 2, q;
+      ctx.save(); ctx.translate(bg.x, bg.y); ctx.rotate(bg.ang);
+      ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(-hl + 4, -hwid + 8, bg.len, bg.w);
+      ctx.fillStyle = '#9a7646'; ctx.fillRect(-hl, -hwid, bg.len, bg.w);
+      ctx.strokeStyle = 'rgba(60,40,20,0.55)'; ctx.lineWidth = 2; ctx.beginPath();
+      for (q = -hl + 14; q < hl; q += 16) { ctx.moveTo(q, -hwid); ctx.lineTo(q, hwid); }
+      ctx.stroke();
+      ctx.fillStyle = '#5a3d25'; ctx.fillRect(-hl, -hwid - 5, bg.len, 8); ctx.fillRect(-hl, hwid - 3, bg.len, 8);
+      ctx.fillStyle = '#7b5833';
+      for (q = -hl; q <= hl; q += 44) { ctx.fillRect(q - 4, -hwid - 8, 8, 12); ctx.fillRect(q - 4, hwid - 4, 8, 12); }
+      ctx.restore();
+    });
 
     // hồ nước: mỗi khu một màu (Khu 1 xanh trong, Khu 2 xanh lục, Khu 3 đầm đục, Khu 4 dung nham phát sáng)
     PONDS.forEach(function (p) {
@@ -284,6 +316,7 @@
       if (items[i].pl) { G.drawPlayer(); } else if (items[i].m) { G.drawMonster(items[i].m, now); } else { drawProp(items[i].o, now); }
     }
 
+    if (G.drawNav) { G.drawNav(now, ctx, cx, cy, view.w, view.h); }   // mũi tên dẫn đường (nav.js)
     G.drawAmbient(cx, cy, now);   // bướm, lá bay, đom đóm, tàn lửa, sương
 
     if (G.drawFloaters) { G.drawFloaters(); }   // số sát thương bay lên (combat.js)

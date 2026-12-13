@@ -30,6 +30,7 @@
     G.updateCamera(dt);
     G.updateFx(dt);
     G.draw(now);
+    if (G.drawMinimap) { G.drawMinimap(); }          // bản đồ nhỏ cuộn theo nhân vật nên vẽ mỗi khung
     hudT -= dt;
     if (hudT <= 0) { hudT = 0.1; G.updateHud(); }
   }

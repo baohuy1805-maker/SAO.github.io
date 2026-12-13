@@ -65,7 +65,7 @@
         '<button type="button" data-dbg="xp">+100 kinh nghiệm</button><button type="button" data-dbg="lv">+1 cấp</button>' +
         '<button type="button" data-dbg="pt">+10 điểm</button><button type="button" data-dbg="loot">+Vàng, đá, đồ</button><button type="button" data-dbg="heal">Hồi đầy máu</button>' +
         '<button type="button" data-dbg="god">' + (G.god ? 'Tắt bất tử' : 'Bật bất tử') + '</button>' +
-        '<button type="button" data-dbg="tp0">Tới làng</button><button type="button" data-dbg="tp1">Tới cổng khu 2</button><button type="button" data-dbg="tp2">Tới cổng khu 3</button><button type="button" data-dbg="tp3">Tới cổng khu 4</button><button type="button" data-dbg="tp4">Tới Boss</button>' +
+        '<button type="button" data-dbg="tp0">Tới làng</button><button type="button" data-dbg="tp1">Tới bầy Lv 15+</button><button type="button" data-dbg="tp2">Tới bầy Lv 30+</button><button type="button" data-dbg="tp3">Tới bầy Lv 55+</button><button type="button" data-dbg="tp4">Tới Boss</button>' +
         '<button type="button" data-dbg="eq">' + (ch.equip.weapon ? 'Cởi đồ thử' : 'Mặc đồ thử') + '</button></div></div>';
     }
     h += '</div>';
@@ -74,7 +74,7 @@
   function saveText(prefix) {
     var el = $('saveInfo'); if (!el) { return; }
     var t = G.lastSaveAt ? new Date(G.lastSaveAt).toLocaleTimeString('vi-VN') : 'chưa lưu';
-    el.textContent = (prefix || '') + 'Tự động lưu mỗi ' + C.SAVE.AUTO_SEC + ' giây · lần gần nhất: ' + t + ' · khu ' + (G.zoneIndexAt(G.P.x, G.P.y) + 1);
+    el.textContent = (prefix || '') + 'Tự động lưu mỗi ' + C.SAVE.AUTO_SEC + ' giây · lần gần nhất: ' + t;
   }
   function refreshLive() {
     saveText();
@@ -108,9 +108,9 @@
       else if (k === 'heal') { ch.hp = G.stats().maxHp; }
       else if (k === 'god') { G.god = !G.god; G.refreshCharPanel(); }
       else if (k.indexOf('tp') === 0) {                         // dịch chuyển nhanh để test từng khu
-        var n = +k.slice(2), gt = G.ZGATES[n - 1], q;                  // tp0: làng; tp1 đến tp3: ngay sau cổng Khu 2 đến 4 trên đường chính; tp4: cổng hang Boss
+        var n = +k.slice(2), want = [0, 15, 30, 55][n], pk = null;      // tp0: làng; tp1 đến tp3: bầy đầu tiên có cấp từ 15 / 30 / 55 trở lên; tp4: cổng hang Boss
         if (n === 0) { G.P.x = C.HUB.x; G.P.y = C.HUB.y + 330; }
-        else if (n < 4) { q = G.routeAt(C.GATES[n - 1].pos + 220); G.P.x = q.x; G.P.y = q.y; }
+        else if (n < 4) { G.packs.forEach(function (p) { if (!pk && p.lv[0] >= want) { pk = p; } }); G.P.x = pk.x; G.P.y = pk.y + pk.r + 60; }
         else { G.P.x = G.BOSS_GATE.x; G.P.y = G.BOSS_GATE.y + 150; }
         G.collide(G.P, G.P.r); G.snapCamera(); close();
       }

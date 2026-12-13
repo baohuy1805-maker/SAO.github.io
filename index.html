@@ -48,6 +48,7 @@
       <div class="chip" id="zoneTxt"></div>
       <div class="chip chip-sub" id="dangerTxt"></div>
       <div class="chip chip-sub spr" id="springTxt" hidden><svg id="springArrow" viewBox="0 0 24 24" width="16" height="16"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="springDist"></span></div>
+      <button type="button" class="chip chip-sub nav" id="navTxt" hidden aria-label="Hủy dẫn đường"><svg id="navArrow" viewBox="0 0 24 24" width="16" height="16"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="navDist"></span><b>✕</b></button>
       <button type="button" class="bagbtn" id="bagBtn" aria-label="Mở túi đồ"><span>Túi đồ</span><b id="bagGold">0</b></button>
       <div class="menu2"><button type="button" class="bagbtn" id="cosBtn" aria-label="Ngoại hình và thú cưỡi"><span>Ngoại hình</span></button><button type="button" class="bagbtn" id="shopBtn" aria-label="Cửa hàng" hidden><span>Cửa hàng</span></button></div>
     </div>
@@ -67,6 +68,7 @@
   <div class="panel" id="invPanel" hidden></div>
   <div class="panel" id="shopPanel" hidden></div>
   <div class="panel" id="cosPanel" hidden></div>
+  <div class="panel" id="mapPanel" hidden></div>
   <div class="quick" id="quick"></div>
 </div>
 
@@ -74,21 +76,20 @@
   Các file code, nạp theo đúng thứ tự từ trên xuống dưới (file sau dùng được đồ của file trước).
   Khi sửa file nào, nhớ tăng số ?v=1 thành ?v=2 để điện thoại không dùng bản cũ đã lưu tạm.
 -->
-<script src="js/config.js?v=25"></script>
-<script src="js/utils.js?v=2"></script>
-<script src="js/grid.js?v=2"></script>
-<script src="js/zones.js?v=3"></script>
+<script src="js/config.js?v=27"></script>
+<script src="js/utils.js?v=3"></script>
+<script src="js/zones.js?v=4"></script>
 <script src="js/storage.js?v=6"></script>
 <script src="js/landmarks.js?v=1"></script>
-<script src="js/world.js?v=15"></script>
-<script src="js/render.js?v=15"></script>
+<script src="js/world.js?v=17"></script>
+<script src="js/render.js?v=17"></script>
 <script src="js/biomes.js?v=4"></script>
 <script src="js/village.js?v=2"></script>
 <script src="js/buildings.js?v=1"></script>
 <script src="js/village-props.js?v=4"></script>
 <script src="js/springs.js?v=1"></script>
 <script src="js/nature.js?v=3"></script>
-<script src="js/monsters.js?v=6"></script>
+<script src="js/monsters.js?v=8"></script>
 <script src="js/monsters/slime.js?v=1"></script>
 <script src="js/monsters/wolf.js?v=1"></script>
 <script src="js/monsters/wraith.js?v=1"></script>
@@ -102,11 +103,13 @@
 <script src="js/combat.js?v=2"></script>
 <script src="js/inventory.js?v=3"></script>
 <script src="js/input.js?v=2"></script>
-<script src="js/ui.js?v=15"></script>
-<script src="js/ui-char.js?v=13"></script>
+<script src="js/nav.js?v=1"></script>
+<script src="js/ui.js?v=20"></script>
+<script src="js/bigmap.js?v=6"></script>
+<script src="js/ui-char.js?v=14"></script>
 <script src="js/ui-inv.js?v=3"></script>
 <script src="js/shop.js?v=2"></script>
 <script src="js/ui-cos.js?v=1"></script>
-<script src="js/main.js?v=8"></script>
+<script src="js/main.js?v=9"></script>
 </body>
 </html>

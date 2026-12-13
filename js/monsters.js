@@ -6,8 +6,7 @@
 
   Hành vi theo vùng (CFG.ZONES[].ai): passive (chỉ phản đòn), aggro (chủ động đuổi đánh), swarm (kéo cả bầy). Boss Tầng 1 là con riêng (monsters/boss.js).
   Trạng thái quái m.state: idle (đi lang thang), chase (đuổi và đánh người chơi), return (bỏ cuộc, về nhà hồi máu). m.dead: đã bị hạ, chờ hồi sinh.
-  Cấp quái phụ thuộc vị trí trong vùng: sát làng thấp nhất, ra rìa vùng cao nhất.
-  Khoảng cấp mỗi vùng nằm ở CFG.ZONES (monsterLv): 1-20, 20-40, 40-60, 60-80.
+  Quái sinh theo BẦY đồng cấp (CFG.PACKS, xem config.js): mỗi bầy một bãi tròn, cấp trong khoảng hẹp; m.pk là số thứ tự bầy, m.z là loại (0 đến 3).
 
   Dữ liệu một con quái (Game.monsters là danh sách): x, y, lv, hp, maxHp, atk, s (độ lớn), face (hướng nhìn 1 hoặc -1),
   moving (đang đi hay đứng), type (loại), ph (số riêng để các con không cử động y hệt nhau),
@@ -36,11 +35,8 @@
 
   // ---------- sinh quái ----------
   G.spawnMonsters = function () {
-    var r = G.mkRng(777), i, z, x, y, tries = 0, types = [[], [], [], []], list = G.monsters = [];
+    var r = G.mkRng(777), list = G.monsters = [], types = [[], [], [], []];
     G.MONSTER_TYPES.forEach(function (t) { if (!t.boss) { types[t.zone].push(t); } });
-    var area = G.zoneInfo.map(function (zi) { return zi.area; });
-    area[0] -= Math.PI * V.R * V.R / 1e6;
-    var caps = area.map(function (a, k) { return types[k].length ? Math.round(a * M.PER_M[k]) : 0; }), cnt = [0, 0, 0, 0];
     var BK = 200, bucket = {};
     function tooClose(px, py) {
       var bx = Math.floor(px / BK), by = Math.floor(py / BK), a, b, l, k;
@@ -50,40 +46,67 @@
       } }
       return false;
     }
-    while (tries < 1500000) {
-      tries++;
-      x = 60 + r() * (W - 120); y = 60 + r() * (H - 120);
-      z = G.zoneIndexAt(x, y);
-      if (cnt[z] >= caps[z]) {
-        if (cnt.every(function (c, k) { return c >= caps[k]; })) { break; }
-        continue;
+    function keepOut(px, py) { var K = G.KEEP || [], q; for (q = 0; q < K.length; q++) { if (G.dist(px, py, K[q].x, K[q].y) < K[q].r) { return true; } } return false; }
+    // mỗi bầy: n con trong bãi tròn, cấp rải đều trong khoảng cấp hẹp của bầy
+    G.packs.forEach(function (pk) {
+      var z = pk.tier, tries = 0, got = 0, tp = types[z], lo = pk.lv[0], hi = pk.lv[1];
+      while (got < pk.n && tries < 4000 && tp.length) {
+        tries++;
+        var a = r() * 6.2832, d = Math.sqrt(r()) * pk.r, x = pk.x + Math.cos(a) * d, y = pk.y + Math.sin(a) * d;
+        if (G.dist(x, y, HUB.x, HUB.y) < V.R + 160 || G.dist(x, y, BOSS.x, BOSS.y) < BOSS.r + 100) { continue; }
+        if (G.safeAt(x, y, 40) || keepOut(x, y)) { continue; }          // suối nguồn và cụm công trình không có quái
+        if (G.nearRoad(x, y, 40) || G.nearPond(x, y, 50) || G.nearRiver(x, y, 70) || tooClose(x, y)) { continue; }
+        var t = tp[Math.floor(r() * tp.length)], e = { x: x, y: y }, s;
+        G.collide(e, t.r + 6);
+        if (Math.abs(e.x - x) > 0.5 || Math.abs(e.y - y) > 0.5) { continue; }   // đang nằm trong cây hoặc đá
+        var lv = lo + Math.round((hi - lo) * (got / Math.max(1, pk.n - 1)) + (r() - 0.5) * 0.8);
+        lv = Math.min(hi, Math.max(lo, lv));
+        s = 1.15 + 0.3 * (lv - lo) / Math.max(1, hi - lo);
+        var st = G.monsterStats(lv), m = {
+          type: t, x: x, y: y, hx: x, hy: y, tx: x, ty: y, lv: lv, hp: st.hp, maxHp: st.hp, atk: st.atk, s: s,
+          r: t.r * s, face: r() < 0.5 ? 1 : -1, moving: false, wait: r() * 3, ph: r() * 6.28, z: z, pk: pk.id,
+          ai: Z[z].ai, state: 'idle', atkT: 0, dead: false, deadT: 0
+        };
+        list.push(m);
+        (bucket[Math.floor(x / BK) + ',' + Math.floor(y / BK)] || (bucket[Math.floor(x / BK) + ',' + Math.floor(y / BK)] = [])).push(m);
+        got++;
       }
-      if (G.dist(x, y, HUB.x, HUB.y) < V.R + 160) { continue; }
-      if (G.dist(x, y, BOSS.x, BOSS.y) < BOSS.r + 100) { continue; }
-      if (G.safeAt(x, y, 40)) { continue; }                       // suối nguồn là vùng an toàn, không sinh quái ở đó
-      if (G.nearRoad(x, y, 70) || G.nearPond(x, y, 50) || tooClose(x, y)) { continue; }
-      var t = types[z][Math.floor(r() * types[z].length)], e = { x: x, y: y }, s;
-      G.collide(e, t.r + 6);
-      if (Math.abs(e.x - x) > 0.5 || Math.abs(e.y - y) > 0.5) { continue; }   // đang nằm trong cây hoặc đá
-      // cấp theo vị trí trong vùng: khoảng cách tới tâm làng, 0 là mép gần, 1 là mép xa (G.zoneProg)
-      var prog = G.zoneProg(z, x, y), lo = Z[z].monsterLv[0], hi = Z[z].monsterLv[1];
-      var lv = Math.min(hi, Math.max(lo, Math.round(lo + (hi - lo) * prog + (r() - 0.5) * 4)));
-      s = 1.15 + 0.3 * (lv - lo) / Math.max(1, hi - lo);   // quái to hơn cảnh vật cho dễ thấy
-      var st = G.monsterStats(lv), m = {
-        type: t, x: x, y: y, hx: x, hy: y, tx: x, ty: y, lv: lv, hp: st.hp, maxHp: st.hp, atk: st.atk, s: s,
-        r: t.r * s, face: r() < 0.5 ? 1 : -1, moving: false, wait: r() * 3, ph: r() * 6.28, z: z,
-        ai: Z[z].ai, state: 'idle', atkT: 0, dead: false, deadT: 0
-      };
-      list.push(m);
-      (bucket[Math.floor(x / BK) + ',' + Math.floor(y / BK)] || (bucket[Math.floor(x / BK) + ',' + Math.floor(y / BK)] = [])).push(m);
-      cnt[z]++;
+      pk.count = got;
+    });
+    // quái lẻ: rải ngẫu nhiên khắp map, xa các bầy; cấp theo khoảng cách tới làng (xa làng thì mạnh), dao động rộng nên có con yếu con mạnh
+    var LN = C.LONERS || { n: 0 }, ln = 0, lt = 0, lone = G.mkRng(4242);
+    function loneLv(d) {
+      var c = Math.max(1, Math.min(C.PACK_LV_MAX, 2 + (d - LN.d0) / (LN.d1 - LN.d0) * (C.PACK_LV_MAX - 2)));
+      return Math.max(1, Math.min(C.PACK_LV_MAX, Math.round(c + (lone() - 0.4) * LN.spread)));
     }
+    while (ln < LN.n && lt < 60000) {
+      lt++;
+      var lx = 60 + lone() * (W - 120), ly = 60 + lone() * (H - 120), far = G.dist(lx, ly, HUB.x, HUB.y), ok = far > V.R + LN.minVillage;
+      if (!ok || G.dist(lx, ly, BOSS.x, BOSS.y) < BOSS.r + 400) { continue; }
+      var pk2 = G.packAt(lx, ly, LN.packGap);
+      if (pk2 || G.safeAt(lx, ly, 60) || keepOut(lx, ly) || G.nearRoad(lx, ly, 20) || G.nearPond(lx, ly, 60) || G.nearRiver(lx, ly, 80) || tooClose(lx, ly)) { continue; }
+      var llv = loneLv(far), TL = C.TIER_LV, lz = llv <= TL[0] ? 0 : (llv <= TL[1] ? 1 : (llv <= TL[2] ? 2 : 3));
+      if (!types[lz].length) { continue; }
+      var lt2 = types[lz][Math.floor(lone() * types[lz].length)], le = { x: lx, y: ly };
+      G.collide(le, lt2.r + 6);
+      if (Math.abs(le.x - lx) > 0.5 || Math.abs(le.y - ly) > 0.5) { continue; }
+      var ls = 1.15 + 0.3 * lone(), lst = G.monsterStats(llv), lm = {
+        type: lt2, x: lx, y: ly, hx: lx, hy: ly, tx: lx, ty: ly, lv: llv, hp: lst.hp, maxHp: lst.hp, atk: lst.atk, s: ls,
+        r: lt2.r * ls, face: lone() < 0.5 ? 1 : -1, moving: false, wait: lone() * 3, ph: lone() * 6.28, z: lz, pk: -1,
+        ai: Z[lz].ai, state: 'idle', atkT: 0, dead: false, deadT: 0
+      };
+      list.push(lm);
+      (bucket[Math.floor(lx / BK) + ',' + Math.floor(ly / BK)] || (bucket[Math.floor(lx / BK) + ',' + Math.floor(ly / BK)] = [])).push(lm);
+      ln++;
+    }
+    G.lonerCount = ln;
+
     // Boss Tầng 1 đứng giữa hang
     var bt = G.MONSTER_TYPES.filter(function (t) { return t.boss; })[0];
     if (bt) {
       var bm = {
         type: bt, name: BOSS.name, boss: true, x: BOSS.x, y: BOSS.y, hx: BOSS.x, hy: BOSS.y, tx: BOSS.x, ty: BOSS.y, lv: BOSS.level,
-        hp: BOSS.hp, maxHp: BOSS.hp, atk: BOSS.atk, s: 1, r: bt.r, face: -1, moving: false, wait: 2, ph: 0, z: 3,
+        hp: BOSS.hp, maxHp: BOSS.hp, atk: BOSS.atk, s: 1, r: bt.r, face: -1, moving: false, wait: 2, ph: 0, z: 3, pk: -1,
         ai: { mode: 'aggro', aggroR: BOSS.aggroR, giveUp: BOSS.giveUp, chaseMul: BOSS.speed / bt.speed, atkCd: BOSS.atkCd }, state: 'idle', atkT: 0, dead: false, deadT: 0
       };
       list.push(bm); G.boss = bm;
@@ -96,11 +119,11 @@
   function aggro(m, depth) {
     if (m.dead) { return; }
     m.state = 'chase'; m.wait = 0;
-    if (m.ai.mode === 'swarm' && !depth) {
+    if (m.ai.mode === 'swarm' && !depth && m.pk >= 0) {
       var L = G.monsters, i, o, cr = m.ai.callR || 500;
       for (i = 0; i < L.length; i++) {
         o = L[i];
-        if (o !== m && !o.dead && o.state !== 'chase' && o.z === m.z && Math.abs(o.x - m.x) < cr && Math.abs(o.y - m.y) < cr && G.dist(o.x, o.y, m.x, m.y) < cr) { aggro(o, 1); }
+        if (o !== m && !o.dead && o.state !== 'chase' && o.pk === m.pk && Math.abs(o.x - m.x) < cr && Math.abs(o.y - m.y) < cr && G.dist(o.x, o.y, m.x, m.y) < cr) { aggro(o, 1); }
       }
     }
   }

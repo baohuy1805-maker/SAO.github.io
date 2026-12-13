@@ -155,3 +155,30 @@ Chỉ sửa phần dựng/vẽ bản đồ Tầng 1, không đụng gameplay, ch
 - `js/render.js`: hồ nước đổi màu theo khu (bảng `PPAL`), Khu 4 là dung nham.
 - `js/village-props.js`: vật mới `fence, tomb, totem, marker, woodpile, ore`; đuốc `brazier` có màu lửa (`fc`).
 - `js/config.js`: danh sách `LANDMARKS` mới; Trụ Nước Thánh số 7 dời nhẹ để tránh nghĩa địa.
+
+## Bước 11 · Bầy quái đồng cấp, minimap chấm bi, Bản Đồ Lớn
+
+- Bỏ cổng khu, cột mốc ranh giới, lưới A1–H8, biểu ngữ "Vùng n"; mật độ cây/đá/cỏ giảm (`CFG.DENS_MUL`).
+- **Bầy quái**: `CFG.PACKS` trong config.js, mỗi dòng `{name, x, y, r, lv:[thấp,cao], n}`. Loại quái chọn theo cấp bằng `CFG.TIER_LV` [15,30,50]. Thêm bãi mới = thêm một dòng.
+- `js/zones.js`: `G.packs`, `G.packAt(x,y,pad)`. `js/monsters.js`: `G.spawnMonsters` sinh theo bầy (`m.pk`), bầy Quỷ kéo cả bầy khi bị đánh.
+- `js/ui.js`: minimap chỉ chấm bi (`G.MAPCOL`), chạm để mở Bản Đồ Lớn; tên nơi đứng và khoảng cấp bãi trên HUD.
+- `js/bigmap.js` (mới) + CSS cuối style.css: Bản Đồ Lớn, phím M mở/đóng.
+
+## Bước 12 · Sông suối, cầu, lối mòn, bầy rải khắp map, quái lẻ
+
+- **Sông suối** (`CFG.RIVERS` trong config.js): 5 sông chia map thành nhiều vùng đất. Người chơi và quái đều không đi xuyên qua được. Dữ liệu bo mềm ở `C.RIVER_SEGS`; chặn đường ở `riverPush` (world.js), dò gần sông ở `G.nearRiver` (utils.js).
+- **Cầu**: tự dựng tại mọi chỗ lối mòn cắt sông (`C.BRIDGES`), thêm cầu riêng bằng `BRIDGES_EXTRA: [[x, y, góc độ]]`. Trên cầu có lan can giữ người chơi trong bề rộng cầu.
+- **Lối mòn**: bỏ đường lớn, `ROUTE` và `BRANCHES` giờ chỉ vẽ thành vết mòn hẹp (render.js). Bỏ cây cột, đèn, hàng rào dọc đường; cây đá mọc sát lối mòn hơn.
+- **Bầy quái** (`CFG.PACKS`): 28 bầy rải khắp map, cấp theo khoảng cách tới làng (gần làng Lv 1-15, xa làng Lv 60+).
+- **Quái lẻ** (`CFG.LONERS`): 170 con rải ngẫu nhiên ngoài các bãi; cấp theo khoảng cách tới làng, dao động mạnh yếu.
+- Minimap và Bản Đồ Lớn hiện sông (nét xanh), cầu (ô vàng nâu), lối mòn (nét đứt mảnh).
+
+## Bước 13 · Minimap cục bộ, Bản Đồ Lớn kiểu bản vẽ khảo cổ
+
+- **Bản đồ nhỏ** (`G.drawMinimap` trong ui.js, vẽ mỗi khung từ main.js): chỉ soi quanh nhân vật (nhân vật ở giữa, bán kính `MM_RANGE` = 2400 px thật). Chấm xa quá dạt vào mép để chỉ hướng.
+- **Bản Đồ Lớn** (bigmap.js): giấy da, màu nước theo vùng, cây và đá vẽ mực, sông xanh ngọc, lối mòn nét đứt, cầu ván, bầy quái tô màu có nét chéo kèm thẻ cấp, la bàn, thước tỉ lệ, khung viền. Phần nền vẽ sẵn một lần (`buildBase`), mỗi lần làm mới chỉ vẽ thêm lớp chọn và chấm người chơi.
+
+## Bước 14 · Dẫn đường
+
+- `js/nav.js` (mới): `G.setNav`, `G.clearNav`, `G.navPath` (đi thẳng được thì thẳng, bị sông chặn thì vòng qua một hoặc hai cầu), `G.navUpdate`, `G.drawNav`.
+- Chọn địa điểm trên Bản Đồ Lớn (bầy quái, Boss, NPC Cửa Hàng, Trụ Nước Thánh gần nhất) là bật dẫn đường: mũi tên vàng quanh chân nhân vật, ô "Tên · khoảng cách" ở góc trái (chạm để hủy), chấm vàng viền trắng trên bản đồ nhỏ, đường nét đứt vàng có mũi tên trên Bản Đồ Lớn. Tới nơi thì tự tắt.

@@ -44,6 +44,20 @@
     return false;
   };
 
+  // điểm (x,y) có cách mép sông suối nào dưới m pixel không (sông đã chia sẵn thành đoạn nhỏ [x1,y1,x2,y2,nửa bề rộng])
+  G.nearRiver = function (x, y, m) {
+    var R = C.RIVER_SEGS, i, s, h, d, dx, dy, t;
+    for (i = 0; i < R.length; i++) {
+      s = R[i]; h = s[4] + m;
+      if (x < Math.min(s[0], s[2]) - h || x > Math.max(s[0], s[2]) + h || y < Math.min(s[1], s[3]) - h || y > Math.max(s[1], s[3]) + h) { continue; }
+      dx = s[2] - s[0]; dy = s[3] - s[1];
+      t = G.clamp(((x - s[0]) * dx + (y - s[1]) * dy) / (dx * dx + dy * dy), 0, 1);
+      d = Math.hypot(x - s[0] - t * dx, y - s[1] - t * dy);
+      if (d < h) { return true; }
+    }
+    return false;
+  };
+
   // điểm (x,y) có cách hồ nước nào dưới m pixel (tính từ mép hồ) không
   G.nearPond = function (x, y, m) {
     for (var i = 0; i < C.PONDS.length; i++) {

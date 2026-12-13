@@ -144,7 +144,50 @@ Game.CFG = {
     Cấp quái: sát làng thấp nhất, ra rìa vùng cao nhất (theo monsterLv của vùng).
     Máu và sức đánh tính theo cấp bằng công thức trong js/monsters.js (hàm monsterStats).
   */
-  MONSTER: { PER_M: [11, 9, 8, 9], LEASH: 130, ACTIVE: 800, MIN_GAP: 110 },
+  DENS_MUL: 0.6,                       // nhân mật độ cây, đá, cỏ trên toàn map (nhỏ hơn 1 = thoáng hơn)
+  MONSTER: { LEASH: 130, ACTIVE: 800, MIN_GAP: 110 },
+
+  /*
+    BẦY QUÁI ĐỒNG CẤP (Bước 11): quái không còn rải theo vùng mà tập trung thành từng bầy ở những bãi cố định.
+    Mỗi bầy: { name: tên bãi, x, y: tâm, r: bán kính bãi, lv: [thấp, cao] cấp quái trong bầy (hẹp để đồng sức), n: số quái }.
+    Loại quái, kiểu hành vi và bảng rớt đồ chọn theo cấp bầy, ngưỡng đổi loại ở TIER_LV:
+      cấp <= TIER_LV[0] slime (bị đánh mới đánh trả) · <= TIER_LV[1] sói (như trên) · <= TIER_LV[2] oan hồn (chủ động đuổi) · cao hơn quỷ (kéo cả bầy)
+    Muốn thêm bãi cày: thêm một dòng vào PACKS. Muốn đổi sức bầy: sửa lv. Tọa độ nhớ tránh đường, hồ, làng, Trụ Nước Thánh (game tự bỏ chỗ vướng).
+  */
+  TIER_LV: [15, 30, 50],
+  PACKS: [
+    { name: 'Bãi Slime Bắc', x: 8900, y: 7780, r: 418, lv: [1,7], n: 12 },
+    { name: 'Bãi Slime Đông Nam', x: 11450, y: 11860, r: 404, lv: [8,14], n: 12 },
+    { name: 'Bãi Slime Tây', x: 6870, y: 10290, r: 369, lv: [8,14], n: 12 },
+    { name: 'Bãi Slime Đông', x: 12390, y: 8650, r: 396, lv: [9,15], n: 12 },
+    { name: 'Sói Rừng Bắc', x: 11290, y: 5340, r: 405, lv: [21,27], n: 12 },
+    { name: 'Sói Rừng Tây Nam', x: 7640, y: 14250, r: 372, lv: [25,31], n: 12 },
+    { name: 'Sói Rừng Tây Bắc', x: 4960, y: 7080, r: 366, lv: [27,33], n: 12 },
+    { name: 'Oan Hồn Gò Đông Nam', x: 14480, y: 12560, r: 417, lv: [30,36], n: 12 },
+    { name: 'Oan Hồn Đầm Đông', x: 15490, y: 8710, r: 412, lv: [32,38], n: 12 },
+    { name: 'Oan Hồn Đầm Tây', x: 3780, y: 10680, r: 399, lv: [32,38], n: 12 },
+    { name: 'Oan Hồn Đầm Bắc', x: 9210, y: 3450, r: 402, lv: [34,40], n: 12 },
+    { name: 'Oan Hồn Đầm Đông Bắc', x: 14800, y: 5250, r: 369, lv: [38,44], n: 12 },
+    { name: 'Oan Hồn Đầm Tây Bắc', x: 6170, y: 3640, r: 366, lv: [39,45], n: 12 },
+    { name: 'Oan Hồn Đầm Đông Nam', x: 12550, y: 16530, r: 409, lv: [44,50], n: 12 },
+    { name: 'Oan Hồn Đầm Tây Nam', x: 3160, y: 13920, r: 380, lv: [46,52], n: 12 },
+    { name: 'Quỷ Cổng Tây', x: 1420, y: 8930, r: 387, lv: [49,55], n: 12 },
+    { name: 'Quỷ Cổng Đông', x: 17560, y: 11790, r: 371, lv: [50,56], n: 12 },
+    { name: 'Quỷ Cổng Nam', x: 8310, y: 18240, r: 363, lv: [54,60], n: 12 },
+    { name: 'Quỷ Cổng Bắc', x: 10660, y: 910, r: 375, lv: [54,60], n: 12 },
+    { name: 'Quỷ Thạch Đông Nam', x: 16460, y: 15210, r: 397, lv: [55,61], n: 12 },
+    { name: 'Quỷ Thạch Đông', x: 18260, y: 7170, r: 364, lv: [56,62], n: 12 },
+    { name: 'Quỷ Thạch Tây Nam', x: 4820, y: 17270, r: 398, lv: [56,62], n: 12 },
+    { name: 'Quỷ Thạch Đông Bắc', x: 14520, y: 1450, r: 409, lv: [60,66], n: 12 },
+    { name: 'Quỷ Thạch Tây Bắc', x: 1140, y: 4970, r: 416, lv: [61,67], n: 12 },
+    { name: 'Quỷ Cổng Đông Bắc', x: 18250, y: 2440, r: 397, lv: [73,79], n: 12 },
+    { name: 'Quỷ Cổng Tây Nam', x: 810, y: 18300, r: 403, lv: [75,80], n: 12 },
+    { name: 'Quỷ Cổng Tây Bắc', x: 1510, y: 1230, r: 397, lv: [75,80], n: 12 },
+    { name: 'Quỷ Cổng Đông Nam', x: 18240, y: 17760, r: 367, lv: [75,80], n: 12 }
+  ],
+  // QUÁI LẺ: rải ngẫu nhiên khắp map ngoài các bãi (n con); cấp theo khoảng cách tới làng từ d0 (cấp 2) tới d1 (cấp PACK_LV_MAX), dao động ±spread/2 nên con yếu con mạnh
+  LONERS: { n: 170, d0: 1700, d1: 11500, spread: 16, minVillage: 900, packGap: 300 },
+  PACK_LV_MAX: 80,
 
   // BOSS Tầng 1: đứng trong hang ở góc Đông Bắc, xa nhất (ô H8); gateGap = khoảng cách từ rìa hang tới cổng đá ở phía Nam hang. speed: tốc độ đuổi (pixel/giây); aggroR: khoảng cách bắt đầu đuổi;
   // giveUp: đi xa hang quá số này thì bỏ cuộc quay về; atkCd: giây giữa 2 đòn; respawn: giây hồi sinh sau khi bị hạ
@@ -312,10 +355,27 @@ Game.CFG = {
   ROUTE: [[MID, MID], [MID + 3000, MID], [MID + 3000, MID - 1800], [MID + 5000, MID - 1800], [MID + 5000, MID - 4200],
           [MID + 7000, MID - 4200], [MID + 7000, MID - 6400], [MAP - 600, MID - 6400], [MAP - 600, 1100]],
   BRANCHES: [
-    [[MID, MID], [MID, MID - 3600], [MID - 1200, MID - 5400], [MID - 1200, 1500]],          // Bắc: qua Khu 2 tới đầm Khu 3 ở rìa Bắc
-    [[MID, MID], [MID - 4600, MID], [MID - 6200, MID - 800], [900, MID - 800]],             // Tây: tới rìa Tây
-    [[MID, MID], [MID, MID + 3400], [MID + 1200, MID + 5200], [MID + 1200, MAP - 1800]]     // Nam: tới rìa Nam
+    [[MID, MID], [MID, MID - 3600], [MID - 1200, MID - 5400], [MID - 1200, 1500]],          // Bắc
+    [[MID, MID], [MID - 4600, MID], [MID - 6200, MID - 800], [900, MID - 800]],             // Tây
+    [[MID, MID], [MID, MID + 3400], [MID + 1200, MID + 5200], [MID + 1200, MAP - 1800]],    // Nam
+    [[MID - 4600, MID], [MID - 5200, MID + 2200], [MID - 6000, MID + 4600], [MID - 7000, MID + 7200]],   // Tây Nam
+    [[MID + 3000, MID], [MID + 5600, MID + 1000], [MID + 7800, MID + 2200], [MID + 8400, MID + 4800]],   // Đông Nam
+    [[MID + 1200, MID + 5200], [MID + 3400, MID + 6200], [MID + 5600, MID + 7600]]                        // Nam rẽ Đông
   ],
+  /*
+    SÔNG SUỐI (Bước 12): chia cắt địa hình, không đi xuyên qua được (chạy, quái đuổi đều bị chặn) trừ khi qua CẦU.
+      RIVERS   { name, w: bề rộng (pixel), pts: các điểm uốn (game tự bo mềm) }
+      CẦU      tự dựng tại mọi chỗ đường mòn cắt sông (BRIDGES sinh ở cuối file); muốn thêm cầu riêng ghi vào BRIDGES_EXTRA [x, y, góc độ]
+    Các đường (ROUTE, BRANCHES) từ Bước 12 chỉ là LỐI MÒN hẹp, không còn đường lớn.
+  */
+  RIVERS: [
+    { name: 'Sông Bạch Vân', w: 130, pts: [[7200, 0], [6800, 2400], [7600, 4800], [6600, 7000], [4800, 8000], [2400, 7600], [0, 8400]] },
+    { name: 'Sông Hắc Thủy', w: 140, pts: [[12400, 0], [12000, 2600], [13200, 4600], [12400, 6800], [14400, 9000], [15600, 11400], [15000, 14000], [16400, 16800], [16200, MAP]] },
+    { name: 'Sông Lục Lam', w: 120, pts: [[0, 13000], [2600, 12400], [5200, 13400], [7400, 12600], [6600, 14400], [6000, 16800], [6600, MAP]] },
+    { name: 'Suối Nam', w: 90, pts: [[9800, 15400], [12400, 15600], [14400, 14400], [15000, 14000]] },
+    { name: 'Suối Tây', w: 90, pts: [[0, 3800], [2600, 4400], [4400, 3600], [6800, 2400]] }
+  ],
+  BRIDGES_EXTRA: [],
   ROAD_SMOOTH: 2,
   GATES: [
     { pos: 3950,  zone: 1 },     // vào Khu 2
@@ -339,10 +399,10 @@ Game.CFG = {
   // ĐIỂM NHẤN từng khu (Bước 10): [loại, x, y]. Loại: camp, farm, pasture, lumber, mine, stones, graveyard, ruins, obelisks, totems (xem landmarks.js)
   LANDMARKS: [
     ['camp', 11300, 8700], ['farm', 7600, 11200], ['farm', 8000, 6600], ['pasture', 6400, 8500],
-    ['lumber', 12300, 6700], ['mine', 6200, 2700], ['stones', 13800, 8900], ['stones', 5200, 14800],
+    ['lumber', 12300, 6700], ['mine', 4900, 1700], ['stones', 13800, 8900], ['stones', 5200, 14800],
     ['camp', 2400, 9400], ['camp', 12000, 13700],
-    ['graveyard', 15800, 6300], ['ruins', 2300, 12100], ['ruins', 7000, 800], ['ruins', 11200, 2200], ['obelisks', 14300, 4400],
-    ['obelisks', 16200, 1500], ['totems', 12300, 1500]
+    ['graveyard', 15800, 6300], ['ruins', 2300, 12100], ['ruins', 9600, 900], ['ruins', 11200, 2200], ['obelisks', 14300, 4400],
+    ['obelisks', 16200, 1500], ['totems', 15500, 700]
   ]
 };
 
@@ -365,4 +425,32 @@ Game.CFG = {
   C.ROUTE_PTS = chaikin(C.ROUTE, C.ROAD_SMOOTH);
   add(C.ROUTE_PTS, 1);
   C.BRANCHES.forEach(function (b) { add(chaikin(b, C.ROAD_SMOOTH), 0); });
+
+  // ---------- sông suối: bo mềm thành đoạn nhỏ [x1, y1, x2, y2, nửa bề rộng] ----------
+  C.RIVER_SEGS = [];
+  var trails = [C.ROUTE_PTS];
+  C.BRANCHES.forEach(function (b) { trails.push(chaikin(b, C.ROAD_SMOOTH)); });
+  C.BRIDGES = [];
+  C.RIVERS.forEach(function (rv) {
+    var p = chaikin(rv.pts, 3), i, j, k, hw = rv.w / 2;
+    for (i = 0; i < p.length - 1; i++) { C.RIVER_SEGS.push([p[i][0], p[i][1], p[i + 1][0], p[i + 1][1], hw]); }
+    // cầu tự dựng tại mọi chỗ lối mòn cắt sông: trục cầu theo hướng lối mòn, dài đủ bắc qua sông
+    trails.forEach(function (t) {
+      for (j = 0; j < t.length - 1; j++) {
+        for (i = 0; i < p.length - 1; i++) {
+          var a = t[j], b = t[j + 1], q = p[i], r = p[i + 1];
+          var d1x = b[0] - a[0], d1y = b[1] - a[1], d2x = r[0] - q[0], d2y = r[1] - q[1], den = d1x * d2y - d1y * d2x;
+          if (Math.abs(den) < 1e-6) { continue; }
+          var u = ((q[0] - a[0]) * d2y - (q[1] - a[1]) * d2x) / den, v = ((q[0] - a[0]) * d1y - (q[1] - a[1]) * d1x) / den;
+          if (u < 0 || u > 1 || v < 0 || v > 1) { continue; }
+          var bx = a[0] + d1x * u, by = a[1] + d1y * u, ok = true;
+          for (k = 0; k < C.BRIDGES.length; k++) { if (Math.hypot(C.BRIDGES[k].x - bx, C.BRIDGES[k].y - by) < 400) { ok = false; } }
+          if (!ok) { continue; }
+          var ang = Math.atan2(d1y, d1x), rl = Math.hypot(d2x, d2y), sinD = Math.abs(d1x * d2y - d1y * d2x) / (Math.hypot(d1x, d1y) * rl);
+          C.BRIDGES.push({ x: bx, y: by, ang: ang, len: Math.min(rv.w * 3, rv.w / Math.max(0.5, sinD) + 170), w: 96, river: rv.name });
+        }
+      }
+    });
+  });
+  (C.BRIDGES_EXTRA || []).forEach(function (e) { C.BRIDGES.push({ x: e[0], y: e[1], ang: e[2] * Math.PI / 180, len: 330, w: 96, river: '' }); });
 })(Game.CFG);
