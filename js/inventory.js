@@ -120,7 +120,7 @@
   G.buy = function (id, n) {
     var price = id === 'lucky' ? C.SHOP.LUCKY_PRICE : (C.POTIONS.LIST[id] && C.POTIONS.LIST[id].price);
     if (!price) { return { kind: 'err', msg: 'Không bán món này' }; }
-    if (C.SHOP.REQUIRE_VILLAGE && !G.inVillage() && !C.PLAYER.DEBUG) { return { kind: 'err', msg: 'Cửa hàng chỉ mở trong làng' }; }
+    if (C.SHOP.REQUIRE_VILLAGE && !(G.nearShopNpc && G.nearShopNpc()) && !C.PLAYER.DEBUG) { return { kind: 'err', msg: 'Hãy lại gần NPC Cửa Hàng' }; }
     if (ch.gold < price * n) { return { kind: 'err', msg: 'Thiếu vàng (cần ' + price * n + ')' }; }
     ch.gold -= price * n; G.addMat(id, n); G.statsChanged();
     return { kind: 'ok', msg: 'Đã mua ' + n + ' ' + G.MATS[id].name };

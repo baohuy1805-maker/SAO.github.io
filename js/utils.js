@@ -33,10 +33,13 @@
     return G.dist(px, py, a[0] + t * dx, a[1] + t * dy);
   };
 
-  // điểm (x,y) có cách đường lớn nào dưới m pixel không
+  // điểm (x,y) có cách đường lớn nào dưới m pixel không (có kiểm tra hộp bao trước cho nhanh vì đường được cắt thành nhiều đoạn nhỏ)
   G.nearRoad = function (x, y, m) {
-    for (var i = 0; i < C.ROADS.length; i++) {
-      if (G.segDist(x, y, C.ROADS[i][0], C.ROADS[i][1]) < m) { return true; }
+    var R = C.ROADS, i, s, a, b;
+    for (i = 0; i < R.length; i++) {
+      s = R[i]; a = s[0]; b = s[1];
+      if (x < Math.min(a[0], b[0]) - m || x > Math.max(a[0], b[0]) + m || y < Math.min(a[1], b[1]) - m || y > Math.max(a[1], b[1]) + m) { continue; }
+      if (G.segDist(x, y, a, b) < m) { return true; }
     }
     return false;
   };

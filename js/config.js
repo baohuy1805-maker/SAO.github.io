@@ -6,6 +6,12 @@
 */
 window.Game = window.Game || {};
 
+/*
+  KÍCH THƯỚC MAP: chỉ cần đổi CELL (cạnh một ô của lưới 8 x 8). Map = CELL * 8, tâm làng ở giữa map,
+  4 vùng là 4 vòng, mỗi vòng rộng đúng một ô. Tốc độ chạy 170 px/giây => CELL 2400 là khoảng 14 giây chạy qua một ô.
+*/
+var CELL = 2400, MAP = CELL * 8, MID = MAP / 2;   // 2400 * 8 = 19200
+
 Game.CFG = {
   // LƯU TIẾN TRÌNH (xem js/storage.js)
   SAVE: {
@@ -15,10 +21,10 @@ Game.CFG = {
     LEGACY_POS: 'thap-tram-tang-v4',  // ô nhớ kiểu cũ, chỉ để gộp lại tiến trình cũ
     LEGACY_CHAR: 'thap-tram-tang-v4-char3'
   },
-  W: 14400,                           // chiều rộng bản đồ (pixel)
-  H: 14400,                           // chiều cao bản đồ (pixel)
-  HUB: { x: 7200, y: 7200, r: 280 },  // Khu Trung Tâm: tọa độ tâm (giữa map) và bán kính
-  SPAWN: { x: 7200, y: 7380 },        // chỗ nhân vật xuất hiện lần đầu và khi bấm "Về trung tâm"
+  W: MAP,                           // chiều rộng bản đồ (pixel)
+  H: MAP,                           // chiều cao bản đồ (pixel)
+  HUB: { x: MID, y: MID, r: 280 },  // Khu Trung Tâm: tọa độ tâm (giữa map) và bán kính
+  SPAWN: { x: MID, y: MID + 180 },        // chỗ nhân vật xuất hiện lần đầu và khi bấm "Về trung tâm"
   // NHÂN VẬT: cấp độ, điểm chỉ số, máu (xem js/character.js)
   PLAYER: {
     MAX_LV: 100,
@@ -36,8 +42,8 @@ Game.CFG = {
 
   // chia bản đồ thành lưới ô vuông bằng nhau như bàn cờ vua (hiện trên bản đồ nhỏ)
   GRID: {
-    N: 8,                             // số ô mỗi chiều (8 x 8 = 64 ô, mỗi ô 1800 x 1800 khi map là 14400)
-    CHESS: true                       // true: ký hiệu như cờ vua (cột A đến H từ trái sang phải, hàng 1 ở dưới cùng, hàng 8 ở trên cùng)
+    N: 8,                             // số ô mỗi chiều (8 x 8 = 64 ô, mỗi ô CELL x CELL, hiện 2400 x 2400 khi map là 19200)
+    CHESS: false                      // false: hàng 1 ở trên cùng, hàng 8 ở dưới cùng (như bản đồ quy hoạch); true: kiểu cờ vua, hàng 1 ở dưới cùng
   },
 
   // khung điều khiển mờ hiện ra khi chạm màn hình
@@ -47,10 +53,9 @@ Game.CFG = {
   },
 
   /*
-    4 VÙNG xếp thành 4 vòng vuông từ trung tâm ra rìa, mỗi vòng rộng đúng một ô của lưới 8 x 8:
-    vùng 1 là 4 ô giữa (D4, E4, D5, E5), vùng 4 là vòng ngoài cùng sát rìa map.
-    Vùng càng xa trung tâm thì càng u tối và càng nguy hiểm.
-      to         khoảng cách ngoài cùng của vùng, tính từ tâm map (cột hoặc hàng nào xa tâm hơn thì tính cái đó)
+    4 VÙNG, chia theo từng ô của lưới 8 x 8 bằng bảng ZONE_GRID ngay bên dưới (mỗi ô một số 1 đến 4).
+    Vùng 1 là vùng giữa (4 x 4 ô quanh làng), vùng 2 là vòng ngoài của nó, vùng 3 là các ô giữa cạnh map,
+    vùng 4 là 4 góc map (mỗi góc 2 x 2 ô), Boss nằm ở góc Tây Bắc hay Đông Bắc tùy bản đồ. Muốn đổi bố cục chỉ cần sửa bảng ZONE_GRID.
       danger     độ khó từ 1 đến 4 (hiện thành sao trên màn hình)
       color      màu chữ của vùng trên màn hình
       mm         màu nền của vùng trên bản đồ nhỏ
@@ -63,40 +68,66 @@ Game.CFG = {
                  'swarm' (như aggro nhưng kéo cả bầy trong callR cùng lao vào); giveUp: đuổi xa nhà quá số này thì bỏ cuộc;
                  chaseMul: nhân tốc độ khi đuổi; atkCd: giây giữa 2 đòn
   */
+  // BẢNG VÙNG (làm lại ở Bước 9): lưới mịn 16 x 16, mỗi ô 1200 x 1200 (một ô của lưới tọa độ A1 đến H8 gồm 2 x 2 ô này).
+  // 16 hàng từ trên xuống, 16 ký tự từ trái sang phải; 1 đến 4 là Khu 1 đến Khu 4.
+  // Bố cục là một HÀNH TRÌNH: làng ở giữa (Khu 1), con đường chính "Thiên Lộ" (ROUTE) uốn khúc lên góc Đông Bắc,
+  // đi qua Khu 2 rồi Khu 3 rồi Khu 4, cuối đường là cổng hang Boss. Khu 4 chỉ có ở góc Đông Bắc.
+  // Các hướng Tây, Nam, Bắc chỉ có đường nhánh cụt tới Khu 2 và Khu 3 (khu khám phá, không dẫn tới Boss).
+  ZONE_GRID: [
+    '3333333344444444',
+    '3322222233444444',
+    '3222222223333344',
+    '3222222222333344',
+    '3222222222233334',
+    '3222221112222333',
+    '3222111111222233',
+    '3321111111122333',
+    '3311111111112333',
+    '3311111111112333',
+    '3321111111122233',
+    '3222111111222223',
+    '3322221111222233',
+    '3332222222222333',
+    '3333222222223333',
+    '3333332222333333'
+  ],
+
+
+
   ZONES: [
     {
-      name: 'Đồng Cỏ Bình Yên', to: 1800, danger: 1,
+      name: 'Đồng Cỏ Bình Yên', danger: 1,
       color: '#6fd08a', mm: '#2e5a38', tint: null,
       tree: ['#325139', '#2c4936'], hl: 'rgba(120,190,110,0.17)', trunk: '#45372b', rock: '#70737b',
       flowers: ['#c6b560', '#cc81a0', '#e0e0e0', '#a38dd1'],
-      dens: 60, grassDens: 140, grass: ['#547957', '#72a66c'],
+      dens: 44, grassDens: 140, grass: ['#547957', '#72a66c'],
       ai: { mode: 'passive', aggroR: 0,   giveUp: 600, chaseMul: 2.2, atkCd: 1.7 },
       monsterLv: [1, 20]
     },
     {
-      name: 'Rừng Hoàng Hôn', to: 3600, danger: 2,
-      color: '#f2a54a', mm: '#4a4a2c', tint: [55, 35, 20, 0.38],
+      name: 'Rừng Hoàng Hôn', danger: 2,
+      color: '#f2a54a', mm: '#6e5a2a', tint: [55, 35, 20, 0.38],
       tree: ['#515132', '#5b4b32'], hl: 'rgba(210,180,90,0.14)', trunk: '#392d24', rock: '#5f5d5b',
       flowers: ['#c29054', '#baac53', '#a76b4d'],
-      dens: 40, grassDens: 100, grass: ['#6d6b44', '#938255'],
+      dens: 54, grassDens: 100, grass: ['#6d6b44', '#938255'],
       ai: { mode: 'passive', aggroR: 0,   giveUp: 650, chaseMul: 2.3, atkCd: 1.5 },
       monsterLv: [20, 40]
     },
     {
-      name: 'Đầm Sương Mù', to: 5400, danger: 3,
-      color: '#b79cf2', mm: '#2e3350', tint: [30, 25, 75, 0.52],
+      name: 'Đầm Sương Mù', danger: 3,
+      color: '#b79cf2', mm: '#2c4f6a', tint: [30, 25, 75, 0.52],
       tree: ['#313f45', '#3c4152'], hl: 'rgba(140,170,220,0.13)', trunk: '#29241f', rock: '#50525c',
       flowers: ['#8daede', '#ad9fe3', '#e0e0e0'],
-      dens: 28, grassDens: 64, grass: ['#576169', '#798796'],
+      dens: 30, grassDens: 64, grass: ['#576169', '#798796'],
       ai: { mode: 'aggro',   aggroR: 240, giveUp: 700, chaseMul: 2.4, atkCd: 1.4 },
       monsterLv: [40, 60]
     },
     {
-      name: 'Cõi Hắc Ám', to: 7200, danger: 4,
-      color: '#ef5b5b', mm: '#2a1830', tint: [28, 4, 34, 0.70],
+      name: 'Cõi Hắc Ám', danger: 4,
+      color: '#ef5b5b', mm: '#4d1d3e', tint: [28, 4, 34, 0.70],
       tree: ['#261f2d', '#2f2231'], hl: 'rgba(160,90,170,0.12)', trunk: '#181315', rock: '#332f36',
       flowers: ['#5c353d', '#3e2e46', '#6a444e'],
-      dens: 16, grassDens: 34, grass: ['#483937', '#604940'],
+      dens: 20, grassDens: 34, grass: ['#483937', '#604940'],
       ai: { mode: 'swarm',   aggroR: 280, giveUp: 800, chaseMul: 2.6, atkCd: 1.2, callR: 520 },
       monsterLv: [60, 80]
     }
@@ -113,11 +144,11 @@ Game.CFG = {
     Cấp quái: sát làng thấp nhất, ra rìa vùng cao nhất (theo monsterLv của vùng).
     Máu và sức đánh tính theo cấp bằng công thức trong js/monsters.js (hàm monsterStats).
   */
-  MONSTER: { PER_M: [12, 9, 7, 5], LEASH: 130, ACTIVE: 800, MIN_GAP: 110 },
+  MONSTER: { PER_M: [11, 9, 8, 9], LEASH: 130, ACTIVE: 800, MIN_GAP: 110 },
 
-  // BOSS Tầng 1: đứng trong hang ở góc xa nhất (ô H8). speed: tốc độ đuổi (pixel/giây); aggroR: khoảng cách bắt đầu đuổi;
+  // BOSS Tầng 1: đứng trong hang ở góc Đông Bắc, xa nhất (ô H8); gateGap = khoảng cách từ rìa hang tới cổng đá ở phía Nam hang. speed: tốc độ đuổi (pixel/giây); aggroR: khoảng cách bắt đầu đuổi;
   // giveUp: đi xa hang quá số này thì bỏ cuộc quay về; atkCd: giây giữa 2 đòn; respawn: giây hồi sinh sau khi bị hạ
-  BOSS: { name: 'Chúa Tể Tầng 1', x: 13800, y: 600, r: 300, level: 100, hp: 220000, atk: 900,
+  BOSS: { name: 'Chúa Tể Tầng 1', x: MAP - 600, y: 600, r: 300, gateGap: 170, level: 100, hp: 220000, atk: 900,
           speed: 90, aggroR: 420, giveUp: 520, atkCd: 1.8, respawn: 180 },
 
   // CHIẾN ĐẤU (xem js/combat.js và js/monsters.js)
@@ -147,6 +178,7 @@ Game.CFG = {
     NAME: 'Thôn Tân Thủ',
     R: 560,
     LAKE: { r: 118 },
+    SHOP_NPC: { dx: 0, dy: 190 },                      // vị trí NPC Cửa Hàng so với tâm làng (trên đường phía nam hồ)
     BUILDINGS: [
       ['tavern', 35, 255, 0, 1], ['house', 68, 240, 0, 1], ['house', 112, 240, 2, 1], ['smith', 148, 255, 0, 1],
       ['house', 205, 245, 1, 1], ['house', 240, 245, 0, 1], ['church', 305, 270, 0, 1], ['house', 335, 245, 2, 1]
@@ -196,9 +228,10 @@ Game.CFG = {
     }
   },
 
-  // CỬA HÀNG (xem js/shop.js): chỉ mở khi đứng trong làng (REQUIRE_VILLAGE), mua bằng vàng
+  // CỬA HÀNG (xem js/shop.js): chỉ mở khi đứng gần NPC Cửa Hàng ở trung tâm làng (NPC_RANGE), mua bằng vàng
   SHOP: {
     REQUIRE_VILLAGE: true,
+    NPC_RANGE: 230,                                    // phải đứng cách NPC Cửa Hàng gần hơn số này mới mở được (DEBUG thì mở ở đâu cũng được)
     LUCKY_PRICE: 800                                   // giá 1 Đá May Mắn
   },
 
@@ -238,39 +271,98 @@ Game.CFG = {
   },
 
   // TRỤ NƯỚC THÁNH (xem js/springs.js, world.js, character.js)
-  // Mỗi nhân vật có một hạt giống thế giới (lưu trong bản lưu), từ đó chọn NGẪU NHIÊN vài ô trong SLOTS cho mỗi khu:
-  // khu 1 có COUNT[0] trụ, khu 2 có COUNT[1]... Các trụ luôn cách nhau ít nhất MIN_GAP để rải đều. Reset nhân vật = xếp lại trụ mới.
-  // SLOTS: [khu (0 đến 3), lệch ngang, lệch dọc so với tâm làng]. Các ô đã kiểm tra không nằm trên đường, ao, hang Boss hay làng.
+  // Vị trí CỐ ĐỊNH theo từng tầng (mọi người chơi cùng tầng thấy trụ ở cùng chỗ). FLOOR là tầng hiện tại; FLOORS[tầng] là danh sách
+  // [khu (0 đến 3), lệch ngang, lệch dọc so với tâm làng]. Thêm tầng mới = thêm một mục vào FLOORS rồi đổi FLOOR.
+  // Bố trí theo hành trình: 2 trụ ở Khu 1, 4 trụ ở Khu 2, 4 trụ ở Khu 3 (kể cả khu khám phá), 4 trụ ở Khu 4 gần đường lên Boss.
   // Đứng trong vùng sáng (bán kính R): quái không vào được, không đánh nhau, và cứ mỗi PULSE_EVERY giây hồi PULSE_PCT máu tối đa.
   SPRINGS: {
     R: 190,
     PULSE_EVERY: 1, PULSE_PCT: 0.08,
-    COUNT: [1, 2, 2, 3],
-    MIN_GAP: 2000,
-    SLOTS: [
-      [0, -950, -950], [0, 1050, -950], [0, -1000, 1000], [0, 1000, 1050],
-      [1, 2300, -1700], [1, -1900, 2800], [1, -2700, -1500], [1, 2100, 2700], [1, 3000, 900], [1, -900, -3000],
-      [2, 4300, 2400], [2, -3100, -4200], [2, -4300, 2200], [2, 2600, -4500], [2, 4800, -1500], [2, -800, 4500],
-      [3, -700, 5800], [3, -5800, 1200], [3, 5200, -5600], [3, 5800, 3200], [3, -4800, -6000], [3, 3000, 6200], [3, -6200, 5200]
-    ]
+    FLOOR: 1,
+    FLOORS: {
+      1: [
+        [0, 1800, 1400],
+        [0, -2600, -2000],
+        [1, 1400, -2800],
+        [1, 4200, -3000],
+        [1, -6600, -1400],
+        [1, -1400, 6400],
+        [2, 7200, -2000],
+        [2, 2600, -5800],
+        [2, -3800, -9000],
+        [2, -8700, 1200],
+        [3, 5200, -7300],
+        [3, 8000, -5500],
+        [3, 3400, -8800],
+        [3, 7400, -7900]
+      ]
+    }
   },
 
-  // 4 con đường từ tâm ra rìa map: [điểm đầu, điểm cuối]
-  ROADS: [
-    [[7200, 7200], [7200, 0]],        // đường lên Bắc
-    [[7200, 7200], [14400, 7200]],    // đường sang Đông
-    [[7200, 7200], [7200, 14400]],    // đường xuống Nam
-    [[7200, 7200], [0, 7200]]         // đường sang Tây
+
+
+  /*
+    ĐƯỜNG ĐI (làm lại ở Bước 9)
+      ROUTE     đường chính "Thiên Lộ": từ tâm làng uốn khúc lên cổng hang Boss ở góc Đông Bắc. Chỉ cần ghi các điểm góc,
+                game tự bo tròn thành đường cong (ROAD_SMOOTH lần).
+      BRANCHES  các đường nhánh cụt ra phía Bắc, Tây, Nam (khu khám phá).
+      GATES     cổng khu dựng trên đường chính. pos = số pixel tính dọc theo đường chính kể từ tâm làng.
+      ROADS     danh sách đoạn thẳng nhỏ [điểm đầu, điểm cuối, loại] sinh ra từ ROUTE và BRANCHES (loại 1 là đường chính).
+  */
+  ROUTE: [[MID, MID], [MID + 3000, MID], [MID + 3000, MID - 1800], [MID + 5000, MID - 1800], [MID + 5000, MID - 4200],
+          [MID + 7000, MID - 4200], [MID + 7000, MID - 6400], [MAP - 600, MID - 6400], [MAP - 600, 1100]],
+  BRANCHES: [
+    [[MID, MID], [MID, MID - 3600], [MID - 1200, MID - 5400], [MID - 1200, 1500]],          // Bắc: qua Khu 2 tới đầm Khu 3 ở rìa Bắc
+    [[MID, MID], [MID - 4600, MID], [MID - 6200, MID - 800], [900, MID - 800]],             // Tây: tới rìa Tây
+    [[MID, MID], [MID, MID + 3400], [MID + 1200, MID + 5200], [MID + 1200, MAP - 1800]]     // Nam: tới rìa Nam
+  ],
+  ROAD_SMOOTH: 2,
+  GATES: [
+    { pos: 3950,  zone: 1 },     // vào Khu 2
+    { pos: 7520,  zone: 2 },     // vào Khu 3
+    { pos: 11300, zone: 3 }      // vào Khu 4
+  ],
+  ROADS: [],                     // được điền ở cuối file này
+
+  // các hồ nước: tâm và bán kính (đã kiểm tra không đè lên đường, trụ, làng); Khu 3 có cụm đầm nhỏ
+  PONDS: [
+    { x: 5800, y: 11800, r: 180 }, { x: 13100, y: 11800, r: 170 }, { x: 7000, y: 5900, r: 160 },
+    { x: 3600, y: 3800, r: 230 }, { x: 15600, y: 10900, r: 240 }, { x: 4400, y: 14400, r: 260 },
+    { x: 13400, y: 15000, r: 220 }, { x: 10900, y: 4300, r: 200 },
+    { x: 2800, y: 1600, r: 150 }, { x: 3550, y: 2000, r: 120 }, { x: 3100, y: 1000, r: 110 },
+    { x: 1400, y: 12400, r: 200 }, { x: 1900, y: 13050, r: 150 },
+    { x: 14800, y: 16500, r: 260 }, { x: 17500, y: 10200, r: 210 },
+    { x: 14100, y: 3000, r: 200 }, { x: 17800, y: 5500, r: 160 }, { x: 11800, y: 800, r: 170 },
+    { x: MID, y: MID, r: 0 }
   ],
 
-  // các hồ nước: tâm và bán kính
-  PONDS: [
-    { x: 2340, y: 2520, r: 260 }, { x: 6300, y: 1650, r: 180 }, { x: 12150, y: 2790, r: 210 },
-    { x: 4500, y: 4800, r: 170 }, { x: 10050, y: 4500, r: 190 }, { x: 1350, y: 6450, r: 160 },
-    { x: 13050, y: 8550, r: 140 }, { x: 4650, y: 9750, r: 150 }, { x: 9900, y: 9900, r: 170 },
-    { x: 2880, y: 11520, r: 200 }, { x: 11520, y: 12060, r: 280 }, { x: 8400, y: 12900, r: 200 },
-    { x: 1800, y: 13200, r: 190 }, { x: 5400, y: 12000, r: 160 }, { x: 12900, y: 5700, r: 170 },
-    { x: 3600, y: 1000, r: 150 }, { x: 9000, y: 700, r: 160 }, { x: 800, y: 9600, r: 150 },
-    { x: 13500, y: 11400, r: 190 }, { x: 6000, y: 6000, r: 0 }
+  // ĐIỂM NHẤN từng khu (Bước 10): [loại, x, y]. Loại: camp, farm, pasture, lumber, mine, stones, graveyard, ruins, obelisks, totems (xem landmarks.js)
+  LANDMARKS: [
+    ['camp', 11300, 8700], ['farm', 7600, 11200], ['farm', 8000, 6600], ['pasture', 6400, 8500],
+    ['lumber', 12300, 6700], ['mine', 6200, 2700], ['stones', 13800, 8900], ['stones', 5200, 14800],
+    ['camp', 2400, 9400], ['camp', 12000, 13700],
+    ['graveyard', 15800, 6300], ['ruins', 2300, 12100], ['ruins', 7000, 800], ['ruins', 11200, 2200], ['obelisks', 14300, 4400],
+    ['obelisks', 16200, 1500], ['totems', 12300, 1500]
   ]
 };
+
+// ---------- sinh ROADS từ ROUTE và BRANCHES: bo tròn góc (Chaikin) rồi cắt thành đoạn thẳng nhỏ ----------
+(function (C) {
+  function chaikin(pts, n) {
+    var i, k, out;
+    for (k = 0; k < n; k++) {
+      out = [pts[0]];
+      for (i = 0; i < pts.length - 1; i++) {
+        var a = pts[i], b = pts[i + 1];
+        out.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]);
+      }
+      out.push(pts[pts.length - 1]);
+      pts = out;
+    }
+    return pts;
+  }
+  function add(pts, type) { for (var i = 0; i < pts.length - 1; i++) { C.ROADS.push([pts[i], pts[i + 1], type]); } }
+  C.ROUTE_PTS = chaikin(C.ROUTE, C.ROAD_SMOOTH);
+  add(C.ROUTE_PTS, 1);
+  C.BRANCHES.forEach(function (b) { add(chaikin(b, C.ROAD_SMOOTH), 0); });
+})(Game.CFG);

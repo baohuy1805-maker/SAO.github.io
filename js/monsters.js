@@ -38,7 +38,7 @@
   G.spawnMonsters = function () {
     var r = G.mkRng(777), i, z, x, y, tries = 0, types = [[], [], [], []], list = G.monsters = [];
     G.MONSTER_TYPES.forEach(function (t) { if (!t.boss) { types[t.zone].push(t); } });
-    var area = Z.map(function (zz, k) { var o = zz.to * 2, n = k ? Z[k - 1].to * 2 : 0; return (o * o - n * n) / 1e6; });
+    var area = G.zoneInfo.map(function (zi) { return zi.area; });
     area[0] -= Math.PI * V.R * V.R / 1e6;
     var caps = area.map(function (a, k) { return types[k].length ? Math.round(a * M.PER_M[k]) : 0; }), cnt = [0, 0, 0, 0];
     var BK = 200, bucket = {};
@@ -65,9 +65,8 @@
       var t = types[z][Math.floor(r() * types[z].length)], e = { x: x, y: y }, s;
       G.collide(e, t.r + 6);
       if (Math.abs(e.x - x) > 0.5 || Math.abs(e.y - y) > 0.5) { continue; }   // đang nằm trong cây hoặc đá
-      // cấp theo vị trí trong vùng: chebyshev từ tâm, 0 là mép trong, 1 là mép ngoài
-      var cheb = Math.max(Math.abs(x - HUB.x), Math.abs(y - HUB.y)), inner = z ? Z[z - 1].to : V.R + 100;
-      var prog = Math.min(1, Math.max(0, (cheb - inner) / (Z[z].to - inner))), lo = Z[z].monsterLv[0], hi = Z[z].monsterLv[1];
+      // cấp theo vị trí trong vùng: khoảng cách tới tâm làng, 0 là mép gần, 1 là mép xa (G.zoneProg)
+      var prog = G.zoneProg(z, x, y), lo = Z[z].monsterLv[0], hi = Z[z].monsterLv[1];
       var lv = Math.min(hi, Math.max(lo, Math.round(lo + (hi - lo) * prog + (r() - 0.5) * 4)));
       s = 1.15 + 0.3 * (lv - lo) / Math.max(1, hi - lo);   // quái to hơn cảnh vật cho dễ thấy
       var st = G.monsterStats(lv), m = {

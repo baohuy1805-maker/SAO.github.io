@@ -1,7 +1,7 @@
 /*
   LƯU VÀ TẢI TIẾN TRÌNH (localStorage của trình duyệt)
   Toàn bộ tiến trình nằm trong MỘT ô nhớ duy nhất (CFG.SAVE.KEY), dạng:
-    { v: phiên bản, savedAt: giờ lưu, seed: hạt giống thế giới, char: { lv, xp, points, alloc{str,vit,agi,dex}, equip{ô: món}, bag[món], mats{}, gold, cos{own,wear,pity,pulls}, hp }, pos: { x, y, zone } }
+    { v: phiên bản, savedAt: giờ lưu, char: { lv, xp, points, alloc{str,vit,agi,dex}, equip{ô: món}, bag[món], mats{}, gold, cos{own,wear,pity,pulls}, hp }, pos: { x, y, zone } }
   Hàm chính (các file khác chỉ cần gọi những hàm này):
     Game.saveGame(lý_do)   lưu ngay (gọi khi có thay đổi quan trọng; tự động gọi định kỳ ở main.js)
     Game.loadSave()        đọc bản lưu (đã kiểm tra), trả về null nếu chưa có hoặc hỏng
@@ -18,9 +18,6 @@
 
   function read(key) { try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
 
-  // hạt giống thế giới của nhân vật (quyết định vị trí các Trụ Nước Thánh); lưu trong bản lưu, reset thì có hạt mới
-  var sv0 = read(S.KEY);
-  G.worldSeed = (sv0 && sv0.seed > 0) ? (sv0.seed | 0) : (Math.floor(Math.random() * 2147483646) + 1);
 
   // trả về { char, pos } hợp lệ hoặc null
   G.loadSave = function () {
@@ -43,7 +40,7 @@
     var c = G.char, P = G.P;
     try {
       localStorage.setItem(S.KEY, JSON.stringify({
-        v: S.VERSION, savedAt: Date.now(), seed: G.worldSeed, reason: reason || '',
+        v: S.VERSION, savedAt: Date.now(), reason: reason || '',
         char: { lv: c.lv, xp: Math.round(c.xp), points: c.points, alloc: c.alloc, equip: c.equip, hp: Math.round(c.hp), gold: c.gold, mats: c.mats, bag: c.bag, cos: c.cos },
         pos: { x: Math.round(P.x), y: Math.round(P.y), zone: G.zoneIndexAt(P.x, P.y) }
       }));

@@ -1,7 +1,7 @@
 /*
   CỬA HÀNG (giao diện + gọi G.buy trong inventory.js)
-  Mua bằng vàng: bình hồi phục (3 cỡ) và Đá May Mắn (dùng để quay ngoại hình). Chỉ mở khi đứng trong làng (CFG.SHOP.REQUIRE_VILLAGE).
-  Nút "Cửa hàng" tự hiện khi vào làng, hoặc nhấn phím B. Giá: CFG.POTIONS.LIST[].price và CFG.SHOP.LUCKY_PRICE.
+  Mua bằng vàng: bình hồi phục (3 cỡ) và Đá May Mắn (dùng để quay ngoại hình). Chỉ mở khi đứng gần NPC Cửa Hàng ở trung tâm làng (CFG.SHOP.NPC_RANGE; DEBUG thì mở ở đâu cũng được).
+  Nút "Cửa hàng" tự hiện khi lại gần NPC, hoặc nhấn phím B. Giá: CFG.POTIONS.LIST[].price và CFG.SHOP.LUCKY_PRICE.
   Chỉ số hồi phục từng bình: CFG.POTIONS.LIST.
 */
 (function (G) {
@@ -25,7 +25,9 @@
     panel.innerHTML = h; if (panel.firstChild) { panel.firstChild.scrollTop = sc; }
   }
   G.refreshShopPanel = function () { if (!panel.hidden) { render(); } };
-  function allowed() { return !C.SHOP.REQUIRE_VILLAGE || G.inVillage() || C.PLAYER.DEBUG; }
+  function nearNpc() { var n = G.SHOP_NPC; return !!n && G.dist(G.P.x, G.P.y, n.x, n.y) < C.SHOP.NPC_RANGE; }
+  G.nearShopNpc = nearNpc;
+  function allowed() { return C.PLAYER.DEBUG || (!C.SHOP.REQUIRE_VILLAGE ? true : nearNpc()); }
   function open() { if (!allowed()) { return; } msg = null; panel.hidden = false; render(); }
   function close() { panel.hidden = true; msg = null; }
   btn.addEventListener('click', function () { if (panel.hidden) { open(); } else { close(); } });
@@ -37,6 +39,6 @@
     var b = t.getAttribute('data-buy');
     if (b) { var p = b.split(':'); msg = G.buy(p[0], +p[1]); render(); }
   });
-  // nút Cửa hàng chỉ hiện khi đứng trong làng (hoặc bật DEBUG); đang mở mà đi ra khỏi làng thì tự đóng
+  // nút Cửa hàng chỉ hiện khi đứng gần NPC (hoặc bật DEBUG); đang mở mà đi ra khỏi làng thì tự đóng
   G.updateShopBtn = function () { var ok = allowed(); btn.hidden = !ok; if (!ok && !panel.hidden) { close(); } };
 })(window.Game);

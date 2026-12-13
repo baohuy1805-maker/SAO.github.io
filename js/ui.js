@@ -31,22 +31,37 @@
     g.fillStyle = '#0a1020'; g.fillRect(0, 0, MMS, MMS);
     g.translate(M, M);
 
-    // 4 vùng: vẽ từ vòng ngoài vào trong, mỗi vòng một màu tối dần
-    for (i = Z.length - 1; i >= 0; i--) {
-      h = Z[i].to * MK;
-      g.fillStyle = Z[i].mm;
-      g.fillRect(HUB.x * MK - h, HUB.y * MK - h, h * 2, h * 2);
+    // 4 vùng: tô từng ô theo bảng vùng, mỗi vùng một màu tối dần
+    for (i = 0; i < G.ZN; i++) {
+      for (j = 0; j < G.ZN; j++) {
+        g.fillStyle = Z[G.zoneGrid[i][j]].mm;
+        g.fillRect(j * G.ZCELL * MK, i * G.ZCELL * MK, G.ZCELL * MK + 0.5, G.ZCELL * MK + 0.5);
+      }
     }
 
-    g.strokeStyle = '#9a8258'; g.lineWidth = 2;
-    ROADS.forEach(function (s) {
-      g.beginPath(); g.moveTo(s[0][0] * MK, s[0][1] * MK); g.lineTo(s[1][0] * MK, s[1][1] * MK); g.stroke();
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    [0, 1].forEach(function (ty) {                              // đường nhánh mảnh và tối, đường chính (Thiên Lộ) vàng sáng và dày
+      g.strokeStyle = ty ? '#ffd76a' : '#8a7352'; g.lineWidth = ty ? 2.4 : 1.4;
+      g.beginPath();
+      ROADS.forEach(function (s) { if ((s[2] | 0) === ty) { g.moveTo(s[0][0] * MK, s[0][1] * MK); g.lineTo(s[1][0] * MK, s[1][1] * MK); } });
+      g.stroke();
+    });
+    g.lineCap = 'butt'; g.lineJoin = 'miter';
+    (G.ZGATES || []).forEach(function (gt) {                    // cổng khu: vạch trắng ngang đường kèm số khu
+      g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.beginPath();
+      g.moveTo(gt.x * MK - Math.sin(gt.ang) * 5, gt.y * MK + Math.cos(gt.ang) * 5); g.lineTo(gt.x * MK + Math.sin(gt.ang) * 5, gt.y * MK - Math.cos(gt.ang) * 5); g.stroke();
+      g.fillStyle = '#ffffff'; g.font = '700 6px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(String(gt.zone + 1), gt.x * MK + Math.sin(gt.ang) * 9, gt.y * MK - Math.cos(gt.ang) * 9);
     });
     PONDS.forEach(function (p) {
       g.fillStyle = '#2a6fa3'; g.beginPath(); g.arc(p.x * MK, p.y * MK, Math.max(1.5, p.r * MK), 0, 6.2832); g.fill();
     });
     g.fillStyle = '#a58f5e'; g.beginPath(); g.arc(HUB.x * MK, HUB.y * MK, Math.max(3.5, C.VILLAGE.R * 0.6 * MK), 0, 6.2832); g.fill();   // làng
     g.fillStyle = '#4aa4d8'; g.beginPath(); g.arc(HUB.x * MK, HUB.y * MK, Math.max(1.8, C.VILLAGE.LAKE.r * MK), 0, 6.2832); g.fill();      // hồ giữa làng
+
+    // NPC Cửa Hàng: chấm vàng có viền trắng giữa làng
+    g.fillStyle = '#ffd76a'; g.strokeStyle = '#ffffff'; g.lineWidth = 1.2; g.beginPath(); g.arc(G.SHOP_NPC.x * MK, G.SHOP_NPC.y * MK, 3.2, 0, 6.2832); g.fill(); g.stroke();
+    g.fillStyle = '#5a3d05'; g.font = '700 5px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', G.SHOP_NPC.x * MK, G.SHOP_NPC.y * MK + 0.3);
 
     // suối nguồn (vùng an toàn): chấm xanh ngọc có viền
     G.SPRINGS.forEach(function (sp) {
@@ -73,6 +88,10 @@
     // hang boss: chấm đỏ có viền
     g.fillStyle = '#ef5b5b'; g.strokeStyle = '#2a0a0a'; g.lineWidth = 0.8;
     g.beginPath(); g.arc(BOSS.x * MK, BOSS.y * MK, 3, 0, 6.2832); g.fill(); g.stroke();
+    g.strokeStyle = '#ef5b5b'; g.lineWidth = 1; g.beginPath(); g.arc(BOSS.x * MK, BOSS.y * MK, Math.max(6, BOSS.r * MK * 1.4), 0, 6.2832); g.stroke();   // vòng đỏ quanh hang
+    if (G.BOSS_GATE) {                                                                                                                                       // cổng hang: vạch trắng chắn ngang đường nhánh
+      g.strokeStyle = '#ffffff'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(G.BOSS_GATE.x * MK - 4, G.BOSS_GATE.y * MK); g.lineTo(G.BOSS_GATE.x * MK + 4, G.BOSS_GATE.y * MK); g.stroke();
+    }
     return c;
   })();
 
@@ -121,6 +140,7 @@
     var P = G.P, cell = G.cellOf(P.x, P.y), tag = cell.label + ' · ';
     if (dist(P.x, P.y, HUB.x, HUB.y) < C.VILLAGE.R - 20) { return tag + C.VILLAGE.NAME; }
     if (dist(P.x, P.y, BOSS.x, BOSS.y) < BOSS.r) { return tag + 'Hang Chúa Tể'; }
+    if (G.BOSS_GATE && dist(P.x, P.y, G.BOSS_GATE.x, G.BOSS_GATE.y) < 260) { return tag + 'Cổng Hang Chúa Tể'; }
     if (G.safeAt(P.x, P.y)) { return tag + 'Trụ Nước Thánh'; }
     if (G.nearRoad(P.x, P.y, 38)) { return tag + 'Đường lớn'; }
     if (G.CELL_NAMES[cell.label]) { return tag + G.CELL_NAMES[cell.label]; }

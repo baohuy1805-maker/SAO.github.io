@@ -236,4 +236,137 @@
     ctx.fillStyle = '#5a3d25'; circ(0, 0, 1.6); ctx.fill();
     ctx.restore();
   };
+
+  // NPC Cửa Hàng: thương nhân đội mũ, tạp dề, đứng sau quầy có mái che sọc; nhãn "Cửa Hàng" và biểu tượng đồng xu nhún nhảy phía trên
+  D.shopnpc = function (o, now) {
+    var x = o.x, y = o.y, bob = sin(now / 420) * 1.5, near = G.P && G.dist(G.P.x, G.P.y, x, y) < G.CFG.SHOP.NPC_RANGE;
+    shadow(x, y + 3, 26, 6);
+    rect(x - 22, y - 10, 44, 14, '#7a5230'); rect(x - 22, y - 10, 44, 3, '#a3733f');            // quầy gỗ
+    rect(x - 20, y - 8, 4, 12, '#5a3d25'); rect(x + 16, y - 8, 4, 12, '#5a3d25');
+    // thân và đầu thương nhân
+    rect(x - 8, y - 34 + bob, 16, 24, '#3f6e8c'); rect(x - 6, y - 26 + bob, 12, 16, '#f0e6d0');   // áo và tạp dề
+    circ(x, y - 40 + bob, 8); ctx.fillStyle = '#f2c9a0'; ctx.fill();
+    rect(x - 10, y - 47 + bob, 20, 4, '#5b3a22'); rect(x - 6, y - 55 + bob, 12, 9, '#7a4a2a');      // mũ
+    rect(x - 4, y - 41 + bob, 2, 2, '#2a1a10'); rect(x + 2, y - 41 + bob, 2, 2, '#2a1a10');
+    // mái che sọc đỏ trắng
+    var i; for (i = 0; i < 6; i++) { rect(x - 30 + i * 10, y - 70, 10, 10, i % 2 ? '#f4efe4' : '#c4453c'); }
+    rect(x - 30, y - 60, 60, 2, '#8c2f28'); rect(x - 28, y - 70, 3, 60, '#5a3d25'); rect(x + 25, y - 70, 3, 60, '#5a3d25');
+    rect(x - 22, y - 12, 10, 5, '#e8b04a'); rect(x - 8, y - 12, 8, 5, '#d9533f'); rect(x + 4, y - 12, 12, 5, '#6fbf5c');   // hàng hóa
+    // biểu tượng đồng xu nhún nhảy và nhãn
+    var cy = y - 92 + sin(now / 260) * 4;
+    circ(x, cy, 9); ctx.fillStyle = '#ffd76a'; ctx.fill(); ctx.strokeStyle = '#7a5a10'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#7a5a10'; ctx.font = '700 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', x, cy + 0.5);
+    ctx.font = '700 12px "Chakra Petch", system-ui, sans-serif';
+    var lab = 'Cửa Hàng', tw = ctx.measureText(lab).width + 14;
+    ctx.fillStyle = near ? 'rgba(255,215,106,0.95)' : 'rgba(16,22,34,0.78)';
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - tw / 2, y - 120, tw, 18, 9) : ctx.rect(x - tw / 2, y - 120, tw, 18); ctx.fill();
+    ctx.fillStyle = near ? '#2a1d05' : '#ffe9a8'; ctx.fillText(lab, x, y - 110.5);
+  };
+
+  // ---------- điểm nhấn trên đường hành trình (Bước 9) ----------
+  // cổng khu: biển tên khu treo giữa 2 tháp đá (tháp là vật riêng, có va chạm). o.label là chữ, o.col là màu biển, o.ang là hướng đường
+  D.zgate = function (o, now) {
+    var x = o.x, y = o.y, nx = -sin(o.ang) * 84, ny = cos(o.ang) * 84, fl = sin(now / 300) * 2;
+    ctx.strokeStyle = '#4a3220'; ctx.lineWidth = 5;                                      // xà gỗ nối hai đỉnh tháp
+    ctx.beginPath(); ctx.moveTo(x - nx, y - ny - 70); ctx.quadraticCurveTo(x, y - 60 + 6, x + nx, y + ny - 70); ctx.stroke();
+    ctx.font = '700 13px "Chakra Petch", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var tw = ctx.measureText(o.label).width + 22, px = x, py = y - 104 + fl;
+    ctx.strokeStyle = '#4a3220'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(px - tw / 2 + 8, py + 11); ctx.lineTo(px - 14, y - 66); ctx.moveTo(px + tw / 2 - 8, py + 11); ctx.lineTo(px + 14, y - 66); ctx.stroke();
+    ctx.fillStyle = 'rgba(20,16,28,0.92)'; ctx.fillRect(px - tw / 2, py - 12, tw, 24);
+    ctx.strokeStyle = o.col; ctx.lineWidth = 2; ctx.strokeRect(px - tw / 2 + 1, py - 11, tw - 2, 22);
+    ctx.fillStyle = o.col; ctx.fillText(o.label, px, py + 0.5);
+  };
+
+  // lều lữ khách (o.v chọn màu)
+  D.tent = function (o) {
+    var x = o.x, y = o.y, cols = ['#b5533f', '#3f6e8c', '#8a7a3a'], col = cols[Math.floor(o.v * 3) % 3];
+    shadow(x, y + 3, 34, 9);
+    poly('#d8caa0', [x - 34, y, x, y - 46, x + 34, y]);
+    poly(col, [x - 34, y, x, y - 46, x - 6, y]);
+    poly('#2a2018', [x - 6, y, x, y - 20, x + 6, y]);
+    ctx.strokeStyle = '#4a3220'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 46); ctx.lineTo(x, y - 56); ctx.stroke();
+    poly(col, [x, y - 56, x + 12, y - 52, x, y - 48]);
+  };
+
+  // lửa trại: vòng đá, hai khúc củi, ngọn lửa nhấp nháy và vầng sáng ấm
+  D.campfire = function (o, now) {
+    var x = o.x, y = o.y, fl = 0.8 + 0.2 * sin(now / 120 + o.ph * 5), i;
+    shadow(x, y + 3, 16, 5);
+    ctx.globalAlpha = 0.45 * fl; ctx.drawImage(WARM, x - 44, y - 50, 88, 88); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#7b786f'; for (i = 0; i < 8; i++) { circ(x + cos(i * 0.785) * 13, y + sin(i * 0.785) * 6, 3.2); ctx.fill(); }
+    ctx.strokeStyle = '#4a3220'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 9, y + 1); ctx.lineTo(x + 9, y - 3); ctx.moveTo(x - 8, y - 3); ctx.lineTo(x + 8, y + 2); ctx.stroke();
+    poly('rgba(255,140,40,' + (0.9 * fl) + ')', [x - 7, y - 2, x, y - 24 * fl, x + 7, y - 2]);
+    poly('rgba(255,225,120,' + (0.95 * fl) + ')', [x - 3.5, y - 2, x, y - 13 * fl, x + 3.5, y - 2]);
+  };
+
+  // đuốc đá dẫn đường tới hang Boss: lửa tím đỏ
+  var FIRE = [['rgba(255,150,50,', 'rgba(255,225,130,'], ['rgba(90,170,255,', 'rgba(200,235,255,'], ['rgba(235,70,90,', 'rgba(255,180,170,']];
+  D.brazier = function (o, now) {
+    var x = o.x, y = o.y, fl = 0.8 + 0.2 * sin(now / 140 + o.ph * 4), fc = FIRE[o.fc === undefined ? 2 : o.fc];
+    shadow(x, y + 2, 10, 3);
+    rect(x - 5, y - 28, 10, 28, '#4a4750'); rect(x - 9, y - 34, 18, 8, '#5a5760'); rect(x - 7, y - 36, 14, 3, '#2a2830');
+    ctx.globalAlpha = 0.5 * fl; ctx.drawImage(WARM, x - 36, y - 76, 72, 72); ctx.globalAlpha = 1;
+    poly(fc[0] + (0.95 * fl) + ')', [x - 7, y - 36, x, y - 58 * fl, x + 7, y - 36]);
+    poly(fc[1] + (0.9 * fl) + ')', [x - 3, y - 36, x, y - 47 * fl, x + 3, y - 36]);
+  };
+
+  // ---------- vật dựng cho điểm nhấn từng khu (Bước 10) ----------
+  // đoạn hàng rào gỗ dài o.len theo hướng o.ang: cọc và hai thanh ngang
+  D.fence = function (o) {
+    var h = o.len / 2, n = Math.max(2, Math.round(o.len / 44)), i, px;
+    ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.ang);
+    ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-h, -9); ctx.lineTo(h, -9); ctx.moveTo(-h, -19); ctx.lineTo(h, -19); ctx.stroke();
+    for (i = 0; i <= n; i++) { px = -h + o.len * i / n; rect(px - 2.5, -24, 5, 26, '#5a3d25'); rect(px - 2.5, -24, 5, 3, '#7b5833'); }
+    ctx.restore();
+  };
+
+  // bia mộ (o.v chọn hình: vòm, thập tự, phiến nghiêng)
+  D.tomb = function (o) {
+    var x = o.x, y = o.y, t = Math.floor(o.v * 3) % 3;
+    shadow(x, y + 2, 12, 4);
+    if (t === 0) { rect(x - 8, y - 22, 16, 24, '#8d8b88'); ctx.fillStyle = '#8d8b88'; ctx.beginPath(); ctx.arc(x, y - 22, 8, Math.PI, 0); ctx.fill(); rect(x - 8, y - 22, 4, 24, '#767472'); }
+    else if (t === 1) { rect(x - 3, y - 30, 6, 32, '#8d8b88'); rect(x - 11, y - 22, 22, 6, '#8d8b88'); rect(x - 3, y - 30, 2, 32, '#767472'); }
+    else { ctx.save(); ctx.translate(x, y); ctx.rotate(0.2); rect(-9, -20, 18, 22, '#8d8b88'); rect(-9, -20, 5, 22, '#767472'); ctx.restore(); }
+    ctx.fillStyle = 'rgba(70,100,60,0.55)'; ctx.fillRect(x - 10, y - 2, 20, 3);
+  };
+
+  // cột xương: cọc gỗ đen treo sọ và vải đỏ, mắt sáng nhấp nháy
+  D.totem = function (o, now) {
+    var x = o.x, y = o.y, fl = 0.6 + 0.4 * sin(now / 300 + o.ph * 3);
+    shadow(x, y + 2, 12, 4);
+    rect(x - 4, y - 62, 8, 64, '#1d1418'); rect(x - 11, y - 50, 22, 5, '#1d1418');
+    poly('#7a1f2b', [x + 4, y - 56, x + 20 + sin(now / 400 + o.ph) * 3, y - 44, x + 4, y - 34]);
+    ctx.fillStyle = '#d9d2c0'; circ(x, y - 68, 9); ctx.fill(); rect(x - 5, y - 62, 10, 5, '#d9d2c0');
+    ctx.fillStyle = '#120a0c'; circ(x - 3.5, y - 69, 2.2); ctx.fill(); circ(x + 3.5, y - 69, 2.2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,70,70,' + fl + ')'; circ(x - 3.5, y - 69, 1.1); ctx.fill(); circ(x + 3.5, y - 69, 1.1); ctx.fill();
+  };
+
+  // cột mốc ranh giới khu: chồng đá nhỏ cắm cờ màu của khu (o.col)
+  D.marker = function (o, now) {
+    var x = o.x, y = o.y, fl = sin(now / 350 + o.ph) * 2;
+    shadow(x, y + 2, 10, 3);
+    rect(x - 7, y - 8, 14, 9, '#8b8984'); rect(x - 5, y - 15, 10, 8, '#a19f99'); rect(x - 3, y - 21, 6, 6, '#8b8984');
+    ctx.fillStyle = '#4a3220'; ctx.fillRect(x - 0.8, y - 46, 1.6, 26);
+    poly(o.col, [x + 1, y - 45, x + 17 + fl, y - 40, x + 1, y - 34]);
+  };
+
+  // đống củi xếp chồng
+  D.woodpile = function (o) {
+    var x = o.x, y = o.y, i, j;
+    shadow(x, y + 3, 24, 6);
+    for (j = 0; j < 3; j++) { for (i = 0; i < 4 - j; i++) { ctx.fillStyle = (i + j) % 2 ? '#8a6238' : '#7a5530'; circ(x - 18 + j * 9 + i * 12, y - 4 - j * 9, 6); ctx.fill(); ctx.fillStyle = '#d6b27a'; circ(x - 18 + j * 9 + i * 12, y - 4 - j * 9, 2.4); ctx.fill(); } }
+  };
+
+  // mỏm quặng: đá sẫm có mạch sáng (o.col) lấp lánh
+  D.ore = function (o, now) {
+    var x = o.x, y = o.y, s = o.s || 1, tw = 0.5 + 0.5 * sin(now / 260 + o.ph * 2);
+    shadow(x, y + 3, 22 * s, 6 * s);
+    poly('#4a4a52', [x - 22 * s, y, x - 14 * s, y - 24 * s, x + 4 * s, y - 32 * s, x + 20 * s, y - 18 * s, x + 24 * s, y]);
+    poly('#5d5d66', [x - 14 * s, y - 24 * s, x + 4 * s, y - 32 * s, x + 6 * s, y - 14 * s, x - 8 * s, y - 10 * s]);
+    ctx.fillStyle = o.col; ctx.globalAlpha = 0.6 + 0.4 * tw;
+    poly(o.col, [x - 4 * s, y - 24 * s, x + 2 * s, y - 28 * s, x + 4 * s, y - 20 * s]); poly(o.col, [x + 8 * s, y - 12 * s, x + 14 * s, y - 14 * s, x + 12 * s, y - 6 * s]);
+    ctx.globalAlpha = 1;
+  };
 })(window.Game);

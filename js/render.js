@@ -46,27 +46,47 @@
   var grassPat = ctx.createPattern(grassTile, 'repeat');
 
   // ---------- vẽ mặt đất: cỏ, đường, hồ, hoa, quảng trường ----------
+  var PPAL = [['#4a9ad0', '#2a6fa3', '#cdbf8a', 'rgba(255,255,255,0.25)'], ['#3fa08c', '#23665c', '#a8935a', 'rgba(220,255,230,0.25)'],
+              ['#55705f', '#26363a', '#4a4a3c', 'rgba(170,200,190,0.2)'], ['#ffb03a', '#c2300f', '#2a1418', 'rgba(255,230,140,0.45)']];
   function drawGround(cx, cy, now) {
     var i, j, vw = view.w, vh = view.h;
 
     ctx.fillStyle = grassPat;
     ctx.fillRect(cx, cy, vw, vh);
 
-    // đường lớn (viền tối rồi lớp sáng)
-    ctx.lineCap = 'butt';
-    ctx.strokeStyle = '#7a6444'; ctx.lineWidth = 76;
-    ROADS.forEach(function (s) { ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]); ctx.lineTo(s[1][0], s[1][1]); ctx.stroke(); });
-    ctx.strokeStyle = '#9a8258'; ctx.lineWidth = 62;
-    ROADS.forEach(function (s) { ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]); ctx.lineTo(s[1][0], s[1][1]); ctx.stroke(); });
+    // địa hình theo khu (mảng đất, thảm lá, đầm lầy, đất nứt): vẽ trước đường để đường nằm đè lên
+    G.drawBiomeGround(cx, cy, now);
 
-    // hồ nước
+    // đường: viền tối, lớp đất, rồi lớp sáng; đường chính (loại 1) rộng và sáng hơn, đường nhánh hẹp và sẫm hơn
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    var RW = [[66, '#6e5a3c', 54, '#8a7352'], [94, '#6a5538', 80, '#b09660']], vis = [];
+    ROADS.forEach(function (s) {
+      var a = s[0], b = s[1];
+      if (Math.max(a[0], b[0]) < cx - 60 || Math.min(a[0], b[0]) > cx + vw + 60 || Math.max(a[1], b[1]) < cy - 60 || Math.min(a[1], b[1]) > cy + vh + 60) { return; }
+      vis.push(s);
+    });
+    [0, 1].forEach(function (ty) {
+      var w = RW[ty];
+      ctx.strokeStyle = w[1]; ctx.lineWidth = w[0];
+      vis.forEach(function (s) { if ((s[2] | 0) === ty) { ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]); ctx.lineTo(s[1][0], s[1][1]); ctx.stroke(); } });
+      ctx.strokeStyle = w[3]; ctx.lineWidth = w[2];
+      vis.forEach(function (s) { if ((s[2] | 0) === ty) { ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]); ctx.lineTo(s[1][0], s[1][1]); ctx.stroke(); } });
+    });
+    ctx.strokeStyle = 'rgba(255,240,200,0.22)'; ctx.lineWidth = 3; ctx.setLineDash([26, 30]);      // vạch đứt giữa đường chính
+    vis.forEach(function (s) { if (s[2] === 1) { ctx.beginPath(); ctx.moveTo(s[0][0], s[0][1]); ctx.lineTo(s[1][0], s[1][1]); ctx.stroke(); } });
+    ctx.setLineDash([]); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+
+    // hồ nước: mỗi khu một màu (Khu 1 xanh trong, Khu 2 xanh lục, Khu 3 đầm đục, Khu 4 dung nham phát sáng)
     PONDS.forEach(function (p) {
       if (p.x + p.r < cx || p.x - p.r > cx + vw || p.y + p.r < cy || p.y - p.r > cy + vh) { return; }
-      ctx.fillStyle = '#cdbf8a'; circ(p.x, p.y, p.r + 12); ctx.fill();
+      if (p.z === undefined) { p.z = G.zoneIndexAt(p.x, p.y); }
+      var pp = PPAL[p.z], lava = p.z === 3;
+      ctx.fillStyle = pp[2]; circ(p.x, p.y, p.r + 12); ctx.fill();
+      if (lava) { ctx.fillStyle = 'rgba(255,90,30,' + (0.22 + 0.08 * Math.sin(now / 500 + p.x)) + ')'; circ(p.x, p.y, p.r + 34); ctx.fill(); }
       var gr = ctx.createRadialGradient(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.1, p.x, p.y, p.r);
-      gr.addColorStop(0, '#4a9ad0'); gr.addColorStop(1, '#2a6fa3');
+      gr.addColorStop(0, pp[0]); gr.addColorStop(1, pp[1]);
       ctx.fillStyle = gr; circ(p.x, p.y, p.r); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2;
+      ctx.strokeStyle = pp[3]; ctx.lineWidth = 2;
       for (j = 1; j <= 3; j++) {
         ctx.beginPath();
         ctx.ellipse(p.x - p.r * 0.2, p.y - p.r * 0.15, p.r * 0.18 * j, p.r * 0.07 * j, 0, 0, 6.2832);
@@ -89,7 +109,7 @@
     G.drawNatureGround(cx, cy, now);
 
     // phủ màu u tối theo vùng (phủ lên cỏ, đường, hồ, hoa; làng nằm ở vùng 1 nên không bị phủ)
-    drawZoneTint(cx, cy);
+    drawZoneTint();
 
     // Thôn Tân Thủ: đất làng, ruộng lúa, hồ nước có hoạt ảnh (file village.js)
     G.drawVillageGround(cx, cy, now);
@@ -110,33 +130,32 @@
     ctx.fillRect(rx, ry, rw, rh);
   }
 
-  // vùng k (k từ 2 trở đi) là một vòng vuông tô màu đậm hơn vùng trước;
-  // sát ranh giới có dải chuyển rộng 160 pixel để tối dần chứ không đổi màu đột ngột
-  function drawZoneTint(cx, cy) {
-    var Z = G.ZONES, F = 160, k, t, inner, outer, x0, x1, y0, y1, sa;
-    for (k = 1; k < Z.length; k++) {
-      t = Z[k].tint;
-      if (!t) { continue; }
-      inner = Z[k - 1].to; outer = Z[k].to;
-      // độ đậm của dải chuyển: chồng lên màu vùng trong thì vừa khớp độ tối của vùng ngoài (không tối hơn)
-      sa = 1 - (1 - t[3]) / (1 - (Z[k - 1].tint ? Z[k - 1].tint[3] : 0));
-      ctx.fillStyle = zoneRGBA(t, t[3]);
-      ctx.beginPath();
-      ctx.rect(HUB.x - outer, HUB.y - outer, outer * 2, outer * 2);
-      ctx.rect(HUB.x - inner, HUB.y - inner, inner * 2, inner * 2);
-      ctx.fill('evenodd');
-      x0 = HUB.x - inner; x1 = HUB.x + inner; y0 = HUB.y - inner; y1 = HUB.y + inner;
-      tintStrip(x0, y0, x1 - x0, F, 0, y0, 0, y0 + F, t, sa);          // dải phía trên
-      tintStrip(x0, y1 - F, x1 - x0, F, 0, y1, 0, y1 - F, t, sa);      // dải phía dưới
-      tintStrip(x0, y0, F, y1 - y0, x0, 0, x0 + F, 0, t, sa);          // dải bên trái
-      tintStrip(x1 - F, y0, F, y1 - y0, x1, 0, x1 - F, 0, t, sa);      // dải bên phải
+  // màu u tối theo vùng: một ảnh nhỏ 16 x 16 (mỗi điểm ảnh là một ô mịn của ZONE_GRID, mang màu và độ đậm của khu đó),
+  // phóng to phủ cả map với làm mịn: ranh giới giữa các khu tự chuyển màu mềm mại trên quãng khoảng một ô, không có đường cắt cứng
+  var tintTex = (function () {
+    var c = document.createElement('canvas'), n = G.ZN, g, img, i, j, t, o;
+    c.width = c.height = n; g = c.getContext('2d'); img = g.createImageData(n, n);
+    for (i = 0; i < n; i++) {
+      for (j = 0; j < n; j++) {
+        t = G.ZONES[G.zoneGrid[i][j]].tint; o = (i * n + j) * 4;
+        if (t) { img.data[o] = t[0]; img.data[o + 1] = t[1]; img.data[o + 2] = t[2]; img.data[o + 3] = Math.round(t[3] * 255); }
+      }
     }
+    g.putImageData(img, 0, 0);
+    return c;
+  })();
+  function drawZoneTint() {
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(tintTex, 0, 0, G.ZN, G.ZN, 0, 0, W, H);
   }
 
   // ---------- hang boss ở ô H8, góc xa trung tâm nhất ----------
   function drawLair(cx, cy, now) {
     var L = G.BOSS, p = 0.5 + 0.5 * Math.sin(now / 400), i, a, px, py;
-    if (L.x + L.r < cx || L.x - L.r > cx + view.w || L.y + L.r < cy || L.y - L.r > cy + view.h) { return; }
+    if (L.x + L.r * 2.3 < cx || L.x - L.r * 2.3 > cx + view.w || L.y + L.r * 2.3 < cy || L.y - L.r * 2.3 > cy + view.h) { return; }
+    var ag = ctx.createRadialGradient(L.x, L.y, L.r * 0.8, L.x, L.y, L.r * 2.3);          // nền đất cháy quanh sân Boss
+    ag.addColorStop(0, 'rgba(12,2,16,0.75)'); ag.addColorStop(1, 'rgba(12,2,16,0)');
+    ctx.fillStyle = ag; circ(L.x, L.y, L.r * 2.3); ctx.fill();
     ctx.fillStyle = '#17101f'; circ(L.x, L.y, L.r); ctx.fill();
     ctx.strokeStyle = '#4b2a5e'; ctx.lineWidth = 10; ctx.stroke();
     var gl = ctx.createRadialGradient(L.x, L.y, 10, L.x, L.y, L.r);

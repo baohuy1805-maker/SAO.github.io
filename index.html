@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Tháp Trăm Tầng</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=9">
+<link rel="stylesheet" href="css/style.css?v=10">
 </head>
 <body>
 
@@ -33,14 +33,21 @@
 
   <div class="hud">
     <div class="hl">
+      <button type="button" class="pbox" id="charBtn" aria-label="Mở bảng nhân vật">
+        <span class="lvring" id="lvRing">
+          <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="trk" cx="22" cy="22" r="19"/><circle class="arc" id="pXpRing" cx="22" cy="22" r="19"/></svg>
+          <b id="pLv">1</b><small>LV</small>
+        </span>
+        <span class="pinfo">
+          <span class="pline"><span class="plab">MÁU</span><i id="pPts" hidden>+0</i></span>
+          <span class="bar hp"><span id="pHpBar"></span><em id="pHpTxt"></em></span>
+          <span class="pline"><span class="plab">EXP</span><span class="pxp" id="pXpTxt">0%</span></span>
+          <span class="bar xp"><span id="pXpBar"></span></span>
+        </span>
+      </button>
       <div class="chip" id="zoneTxt"></div>
       <div class="chip chip-sub" id="dangerTxt"></div>
       <div class="chip chip-sub spr" id="springTxt" hidden><svg id="springArrow" viewBox="0 0 24 24" width="16" height="16"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="springDist"></span></div>
-      <button type="button" class="pbox" id="charBtn" aria-label="Mở bảng nhân vật">
-        <span class="pbox-top"><b id="pLv">Lv 1</b><i id="pPts" hidden>+0</i></span>
-        <span class="bar hp"><span id="pHpBar"></span><em id="pHpTxt"></em></span>
-        <span class="bar xp"><span id="pXpBar"></span></span>
-      </button>
       <button type="button" class="bagbtn" id="bagBtn" aria-label="Mở túi đồ"><span>Túi đồ</span><b id="bagGold">0</b></button>
       <div class="menu2"><button type="button" class="bagbtn" id="cosBtn" aria-label="Ngoại hình và thú cưỡi"><span>Ngoại hình</span></button><button type="button" class="bagbtn" id="shopBtn" aria-label="Cửa hàng" hidden><span>Cửa hàng</span></button></div>
     </div>
@@ -67,19 +74,21 @@
   Các file code, nạp theo đúng thứ tự từ trên xuống dưới (file sau dùng được đồ của file trước).
   Khi sửa file nào, nhớ tăng số ?v=1 thành ?v=2 để điện thoại không dùng bản cũ đã lưu tạm.
 -->
-<script src="js/config.js?v=20"></script>
-<script src="js/utils.js?v=1"></script>
+<script src="js/config.js?v=25"></script>
+<script src="js/utils.js?v=2"></script>
 <script src="js/grid.js?v=2"></script>
-<script src="js/zones.js?v=1"></script>
-<script src="js/storage.js?v=5"></script>
-<script src="js/world.js?v=9"></script>
-<script src="js/render.js?v=11"></script>
+<script src="js/zones.js?v=3"></script>
+<script src="js/storage.js?v=6"></script>
+<script src="js/landmarks.js?v=1"></script>
+<script src="js/world.js?v=15"></script>
+<script src="js/render.js?v=15"></script>
+<script src="js/biomes.js?v=4"></script>
 <script src="js/village.js?v=2"></script>
 <script src="js/buildings.js?v=1"></script>
-<script src="js/village-props.js?v=1"></script>
+<script src="js/village-props.js?v=4"></script>
 <script src="js/springs.js?v=1"></script>
 <script src="js/nature.js?v=3"></script>
-<script src="js/monsters.js?v=5"></script>
+<script src="js/monsters.js?v=6"></script>
 <script src="js/monsters/slime.js?v=1"></script>
 <script src="js/monsters/wolf.js?v=1"></script>
 <script src="js/monsters/wraith.js?v=1"></script>
@@ -91,12 +100,12 @@
 <script src="js/character.js?v=11"></script>
 <script src="js/player.js?v=5"></script>
 <script src="js/combat.js?v=2"></script>
-<script src="js/inventory.js?v=2"></script>
+<script src="js/inventory.js?v=3"></script>
 <script src="js/input.js?v=2"></script>
-<script src="js/ui.js?v=11"></script>
-<script src="js/ui-char.js?v=10"></script>
+<script src="js/ui.js?v=15"></script>
+<script src="js/ui-char.js?v=13"></script>
 <script src="js/ui-inv.js?v=3"></script>
-<script src="js/shop.js?v=1"></script>
+<script src="js/shop.js?v=2"></script>
 <script src="js/ui-cos.js?v=1"></script>
 <script src="js/main.js?v=8"></script>
 </body>

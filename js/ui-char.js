@@ -11,13 +11,19 @@
   var f1 = function (v) { return (Math.round(v * 10) / 10).toString(); };
 
   // ---------- ô nhỏ trên màn hình ----------
+  var lastLv = 0;
   G.updateCharHud = function () {
     var s = G.stats(), need = G.xpNeed(ch.lv);
-    $('pLv').textContent = 'Lv ' + ch.lv;
+    var xpPct = ch.lv >= PC.MAX_LV ? 100 : Math.min(100, ch.xp / need * 100);
+    $('pLv').textContent = ch.lv;
+    $('pXpRing').style.strokeDashoffset = (119.38 * (1 - xpPct / 100)).toFixed(2);
+    $('pXpTxt').textContent = ch.lv >= PC.MAX_LV ? 'MAX' : (Math.floor(xpPct * 10) / 10).toFixed(1) + '%';
+    if (lastLv && ch.lv > lastLv) { var rg = $('lvRing'); rg.classList.remove('up'); void rg.offsetWidth; rg.classList.add('up'); }   // hiệu ứng lên cấp
+    lastLv = ch.lv;
     $('pPts').hidden = ch.points <= 0; $('pPts').textContent = '+' + ch.points;
     $('pHpBar').style.width = Math.max(0, Math.min(100, ch.hp / s.maxHp * 100)) + '%';
     $('pHpTxt').textContent = Math.ceil(ch.hp) + ' / ' + s.maxHp;
-    $('pXpBar').style.width = (ch.lv >= PC.MAX_LV ? 100 : Math.min(100, ch.xp / need * 100)) + '%';
+    $('pXpBar').style.width = xpPct + '%';
     if (!panel.hidden) { refreshLive(); }
     if (G.updateInvHud) { G.updateInvHud(); }
   };
@@ -59,7 +65,7 @@
         '<button type="button" data-dbg="xp">+100 kinh nghiệm</button><button type="button" data-dbg="lv">+1 cấp</button>' +
         '<button type="button" data-dbg="pt">+10 điểm</button><button type="button" data-dbg="loot">+Vàng, đá, đồ</button><button type="button" data-dbg="heal">Hồi đầy máu</button>' +
         '<button type="button" data-dbg="god">' + (G.god ? 'Tắt bất tử' : 'Bật bất tử') + '</button>' +
-        '<button type="button" data-dbg="tp0">Tới khu 1</button><button type="button" data-dbg="tp1">Tới khu 2</button><button type="button" data-dbg="tp2">Tới khu 3</button><button type="button" data-dbg="tp3">Tới khu 4</button><button type="button" data-dbg="tp4">Tới Boss</button>' +
+        '<button type="button" data-dbg="tp0">Tới làng</button><button type="button" data-dbg="tp1">Tới cổng khu 2</button><button type="button" data-dbg="tp2">Tới cổng khu 3</button><button type="button" data-dbg="tp3">Tới cổng khu 4</button><button type="button" data-dbg="tp4">Tới Boss</button>' +
         '<button type="button" data-dbg="eq">' + (ch.equip.weapon ? 'Cởi đồ thử' : 'Mặc đồ thử') + '</button></div></div>';
     }
     h += '</div>';
@@ -102,8 +108,10 @@
       else if (k === 'heal') { ch.hp = G.stats().maxHp; }
       else if (k === 'god') { G.god = !G.god; G.refreshCharPanel(); }
       else if (k.indexOf('tp') === 0) {                         // dịch chuyển nhanh để test từng khu
-        var n = +k.slice(2), H = C.HUB, B = C.BOSS, Zs = C.ZONES, mid = n < 4 ? (n ? Zs[n - 1].to : 600) + ((Zs[n].to - (n ? Zs[n - 1].to : 600)) / 2) : 0;
-        G.P.x = n < 4 ? H.x + mid : B.x - 380; G.P.y = n < 4 ? H.y - mid * 0.4 : B.y + 380;
+        var n = +k.slice(2), gt = G.ZGATES[n - 1], q;                  // tp0: làng; tp1 đến tp3: ngay sau cổng Khu 2 đến 4 trên đường chính; tp4: cổng hang Boss
+        if (n === 0) { G.P.x = C.HUB.x; G.P.y = C.HUB.y + 330; }
+        else if (n < 4) { q = G.routeAt(C.GATES[n - 1].pos + 220); G.P.x = q.x; G.P.y = q.y; }
+        else { G.P.x = G.BOSS_GATE.x; G.P.y = G.BOSS_GATE.y + 150; }
         G.collide(G.P, G.P.r); G.snapCamera(); close();
       }
       else if (k === 'eq') { if (ch.equip.weapon) { Object.keys(ch.equip).forEach(G.unequip); } else { G.TEST_SET.forEach(G.equipItem); } }

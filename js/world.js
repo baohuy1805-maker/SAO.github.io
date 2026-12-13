@@ -12,33 +12,17 @@
   var C = G.CFG, W = C.W, H = C.H, HUB = C.HUB, PONDS = C.PONDS, BOSS = C.BOSS, Z = C.ZONES;
   var dist = G.dist, clamp = G.clamp;
 
-  var props = [], flowers = [];
+  var props = [], flowers = [], TWO_PI_ = Math.PI * 2;
   
   (function genWorld() {
     var r = G.mkRng(2024), i, a, tries = 0;
 
     // suối nguồn (vùng an toàn): đổi độ lệch trong config ra tọa độ thật; G.safeAt dùng cho quái và giao diện
     var SR = C.SPRINGS.R;
-    // chọn ngẫu nhiên (theo hạt giống của nhân vật) COUNT[khu] ô trong SLOTS, các trụ cách nhau ít nhất MIN_GAP
-    G.SPRINGS = [];
-    (function pickSprings() {
-      var rs = G.mkRng(G.worldSeed || 1), z, k, pool, cand, j, tmp, n, ok, s;
-      for (z = 0; z < 4; z++) {
-        pool = C.SPRINGS.SLOTS.filter(function (q) { return q[0] === z; });
-        for (j = pool.length - 1; j > 0; j--) { k = Math.floor(rs() * (j + 1)); tmp = pool[j]; pool[j] = pool[k]; pool[k] = tmp; }   // xáo trộn
-        n = 0;
-        for (j = 0; j < pool.length && n < C.SPRINGS.COUNT[z]; j++) {
-          cand = { x: HUB.x + pool[j][1], y: HUB.y + pool[j][2], r: SR, z: z };
-          ok = G.SPRINGS.every(function (o) { return dist(o.x, o.y, cand.x, cand.y) >= C.SPRINGS.MIN_GAP; });
-          if (ok) { G.SPRINGS.push(cand); n++; }
-        }
-        for (j = 0; j < pool.length && n < C.SPRINGS.COUNT[z]; j++) {        // không đủ thì nới khoảng cách để vẫn đủ số trụ
-          cand = { x: HUB.x + pool[j][1], y: HUB.y + pool[j][2], r: SR, z: z };
-          if (!G.SPRINGS.some(function (o) { return o.x === cand.x && o.y === cand.y; })) { G.SPRINGS.push(cand); n++; }
-        }
-      }
-      G.SPRINGS.forEach(function (sp, i) { sp.id = i; });
-    })();
+    // vị trí cố định theo tầng (CFG.SPRINGS.FLOORS); mọi người chơi cùng tầng thấy giống nhau
+    G.SPRINGS = (C.SPRINGS.FLOORS[C.SPRINGS.FLOOR] || []).map(function (q, i) {
+      return { x: HUB.x + q[1], y: HUB.y + q[2], r: SR, z: q[0], id: i };
+    });
     // trụ gần nhất (để chỉ đường trên màn hình và bản đồ nhỏ)
     G.nearestSpring = function (x, y) {
       var L = G.SPRINGS, k, d, best = null, bd = 1e12;
@@ -50,7 +34,13 @@
       for (k = 0; k < L.length; k++) { if (dist(x, y, L[k].x, L[k].y) < SR + e) { return L[k]; } }
       return null;
     };
-    function nearSpring(x, y, m) { return !!G.safeAt(x, y, m - SR); }
+    // vùng cần để trống (cổng khu, điểm nhấn, cổng Boss): cây, đá, cỏ và quái không mọc vào đây
+    var KEEP = G.KEEP = [];
+    function nearSpring(x, y, m) {
+      if (G.safeAt(x, y, m - SR)) { return true; }
+      for (var q = 0; q < KEEP.length; q++) { if (dist(x, y, KEEP[q].x, KEEP[q].y) < KEEP[q].r) { return true; } }
+      return false;
+    }
 
     // lưới băm: chia map thành ô nhỏ 80 pixel để kiểm tra "có vật nào quá gần" thật nhanh
     var BS = 80, buckets = {};
@@ -84,6 +74,10 @@
 
     // hồ nước ở chính giữa (chặn đường; hình vẽ và hoạt ảnh nằm ở village.js)
     add({ x: HUB.x, y: HUB.y, cr: V.LAKE.r * 0.9, k: 'pond', s: 1, v: 0, z: 0 });
+
+    // NPC Cửa Hàng cố định ở trung tâm làng (hình vẽ trong village-props.js, mở cửa hàng ở shop.js)
+    G.SHOP_NPC = { x: HUB.x + V.SHOP_NPC.dx, y: HUB.y + V.SHOP_NPC.dy };
+    add({ x: G.SHOP_NPC.x, y: G.SHOP_NPC.y, sy: G.SHOP_NPC.y + 6, cr: 11, k: 'shopnpc', s: 1, v: 0, ph: 0, z: 0 });
 
     // công trình: sy là độ cao dùng để xếp thứ tự vẽ (chân tường nằm thấp hơn tâm 34 pixel)
     var BCR = { house: 42, tavern: 56, smith: 46, church: 54 };
@@ -136,6 +130,72 @@
       add({ x: BOSS.x + Math.cos(a) * (BOSS.r - 30), y: BOSS.y + Math.sin(a) * (BOSS.r - 30), cr: 12, k: 'obelisk', s: 1, v: 0, z: 3 });
     }
 
+    // cổng đá dẫn vào hang boss (phía Nam hang, ngay cuối đường nhánh): 2 tháp có va chạm + xà ngang
+    G.BOSS_GATE = { x: BOSS.x, y: BOSS.y + BOSS.r + (BOSS.gateGap || 170) };
+    add({ x: G.BOSS_GATE.x - 60, y: G.BOSS_GATE.y, cr: 15, k: 'pillar', s: 1, v: 0, ph: 1, z: 3 });
+    add({ x: G.BOSS_GATE.x + 60, y: G.BOSS_GATE.y, cr: 15, k: 'pillar', s: 1, v: 1, ph: 2, z: 3 });
+    add({ x: G.BOSS_GATE.x, y: G.BOSS_GATE.y, sy: G.BOSS_GATE.y + 0.5, cr: 0, k: 'beam', s: 1, v: 0, z: 3 });
+
+    // ---------- HÀNH TRÌNH (Bước 9): cổng khu, đuốc dẫn tới hang Boss, điểm nhấn từng khu ----------
+    // cổng khu: 2 tháp đá có va chạm hai bên đường chính + biển tên khu treo giữa
+    G.ZGATES = [];
+    C.GATES.forEach(function (gt, n) {
+      var q = G.routeAt(gt.pos), nx = -Math.sin(q.ang), ny = Math.cos(q.ang), zz = Z[gt.zone], lab = 'KHU ' + (gt.zone + 1) + ' · Lv ' + zz.monsterLv[0] + '-' + zz.monsterLv[1];
+      add({ x: q.x - nx * 84, y: q.y - ny * 84, cr: 15, k: 'pillar', s: 1, v: 0, ph: n, z: gt.zone });
+      add({ x: q.x + nx * 84, y: q.y + ny * 84, cr: 15, k: 'pillar', s: 1, v: 1, ph: n + 1, z: gt.zone });
+      add({ x: q.x, y: q.y, sy: q.y + 0.5, cr: 0, k: 'zgate', s: 1, v: 0, ang: q.ang, label: lab, col: zz.color, z: gt.zone });
+      G.ZGATES.push({ x: q.x, y: q.y, ang: q.ang, zone: gt.zone, label: lab });
+      KEEP.push({ x: q.x, y: q.y, r: 230 });
+    });
+    // đuốc đá hai bên đường chính đoạn cuối dẫn lên cổng hang Boss
+    for (i = 0; i < 9; i++) {
+      var bq = G.routeAt(G.routeLen - 2600 + i * 280);
+      [-1, 1].forEach(function (sd) {
+        add({ x: bq.x - Math.sin(bq.ang) * 78 * sd, y: bq.y + Math.cos(bq.ang) * 78 * sd, cr: 8, k: 'brazier', s: 1, v: 0, ph: i * 2 + sd, z: 3 });
+      });
+    }
+    KEEP.push({ x: G.BOSS_GATE.x, y: G.BOSS_GATE.y, r: 240 });
+
+    // điểm nhấn từng khu (landmarks.js): trại, nông trại, bãi chăn, trại củi, mỏ, nghĩa địa, tàn tích, trụ đen...
+    G.plots = [];
+    G.buildLandmarks({ add: add, keep: function (x, y, rad) { KEEP.push({ x: x, y: y, r: rad }); }, r: r, plots: G.plots });
+
+    // đồ ven đường chính theo khu + cột mốc ranh giới giữa các khu (Bước 10)
+    //   Khu 1 hàng rào gỗ · Khu 2 đèn trụ · Khu 3 đuốc lửa xanh · Khu 4 cột xương
+    (function () {
+      var pos, q, nx, ny, z, px, py, sd = 1, n = 0, kd;
+      for (pos = 560; pos < G.routeLen - 2700; pos += 420) {
+        q = G.routeAt(pos); nx = -Math.sin(q.ang); ny = Math.cos(q.ang);
+        z = G.zoneIndexAt(q.x, q.y); sd = -sd; n++;
+        px = q.x + nx * 98 * sd; py = q.y + ny * 98 * sd;
+        if (dist(px, py, HUB.x, HUB.y) < V.R + 60 || G.nearPond(px, py, 50) || nearSpring(px, py, 20)) { continue; }
+        if (z === 0) { add({ x: px, y: py, cr: 0, k: 'fence', len: 190, ang: q.ang, s: 1, v: 0, z: z }); }
+        else if (z === 1) { add({ x: px, y: py, cr: 6, k: 'lamp', s: 1, v: 0, ph: n, z: z }); }
+        else if (z === 2) { add({ x: px, y: py, cr: 8, k: 'brazier', fc: 1, s: 1, v: 0, ph: n, z: z }); }
+        else { add({ x: px, y: py, cr: 8, k: 'totem', s: 1, v: 0, ph: n, z: z }); }
+      }
+      // cột mốc cắm cờ dọc ranh giới các khu: cờ mang màu của khu cao hơn
+      var ZG = G.zoneGrid, N = G.ZN, ZC = G.ZCELL, i, j, t, d, z2, hi, mx, my, f;
+      for (i = 0; i < N; i++) {
+        for (j = 0; j < N; j++) {
+          [[0, 1], [1, 0]].forEach(function (dd) {
+            var i2 = i + dd[0], j2 = j + dd[1];
+            if (i2 >= N || j2 >= N) { return; }
+            z = ZG[i][j]; z2 = ZG[i2][j2];
+            if (z === z2) { return; }
+            hi = Math.max(z, z2);
+            for (t = 0; t < 3; t++) {
+              f = (t + 0.5) / 3;
+              mx = dd[1] ? (j + 1) * ZC : j * ZC + f * ZC; my = dd[1] ? i * ZC + f * ZC : (i + 1) * ZC;
+              if (dist(mx, my, HUB.x, HUB.y) < V.R + 200 || dist(mx, my, BOSS.x, BOSS.y) < BOSS.r + 200) { continue; }
+              if (G.nearRoad(mx, my, 90) || G.nearPond(mx, my, 60) || nearSpring(mx, my, 60) || tooClose(mx, my, 70)) { continue; }
+              add({ x: mx, y: my, cr: 0, k: 'marker', col: Z[hi].color, ph: i * 7 + j * 3 + t, s: 1, v: 0, z: z });
+            }
+          });
+        }
+      }
+    })();
+
     // hồ nước (chặn đường, hình vẽ nằm ở render.js)
     PONDS.forEach(function (p) {
       add({ x: p.x, y: p.y, cr: p.r * 0.9, k: 'pond', s: 1, v: 0, z: G.zoneIndexAt(p.x, p.y) });
@@ -148,7 +208,7 @@
       var u = Math.sin(x / 520 + 1.1) * Math.sin(y / 610 + 2.3), w = Math.sin((x + y) / 900 + 0.5);
       return clamp(0.5 + 0.35 * u + 0.25 * w, 0, 1);
     }
-    var AREAM = Z.map(function (zz, k) { var o = zz.to * 2, n = k ? Z[k - 1].to * 2 : 0; return (o * o - n * n) / 1e6; });
+    var AREAM = G.zoneInfo.map(function (zi) { return zi.area; });
     AREAM[0] -= Math.PI * V.R * V.R / 1e6;                       // trừ phần đất của làng
     var caps = Z.map(function (zz, k) { return Math.round(zz.dens * AREAM[k]); }), cnt = [0, 0, 0, 0], open = 4;
     // trọng số loại vật theo vùng (số càng lớn càng hay gặp)
@@ -165,14 +225,14 @@
       for (k in w) { t -= w[k]; if (t <= 0) { return k; } }
       return 'tree';
     }
-    var TWO_PI = Math.PI * 2;
-    while (tries < 3000000 && open > 0) {
+    var TWO_PI = Math.PI * 2, GB0 = [0.06, 0.1, 0.08, 0.08], GT = [0.5, 0.45, 0.55, 0.5], GK = [2.4, 2.4, 1.9, 1.6];
+    while (tries < 4000000 && open > 0) {
       tries++;
       var x = 40 + r() * (W - 80), y = 40 + r() * (H - 80), z = G.zoneIndexAt(x, y);
       if (cnt[z] >= caps[z]) { continue; }
       if (dist(x, y, HUB.x, HUB.y) < V.R + 20) { continue; }
       if (dist(x, y, BOSS.x, BOSS.y) < BOSS.r + 120) { continue; }
-      if (r() > 0.2 + grove(x, y)) { continue; }
+      if (r() > GB0[z] + Math.max(0, grove(x, y) - GT[z]) * GK[z]) { continue; }   // rừng rậm xen đồng cỏ trống, rõ nét theo khu
       var kind = pickKind(z), big = kind === 'tree' || kind === 'boulder';
       if (G.nearRoad(x, y, big ? 74 : 56)) { continue; }
       if (G.nearPond(x, y, 40) || nearSpring(x, y, 130)) { continue; }
