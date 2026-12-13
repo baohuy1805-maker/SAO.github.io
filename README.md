@@ -182,3 +182,14 @@ Chỉ sửa phần dựng/vẽ bản đồ Tầng 1, không đụng gameplay, ch
 
 - `js/nav.js` (mới): `G.setNav`, `G.clearNav`, `G.navPath` (đi thẳng được thì thẳng, bị sông chặn thì vòng qua một hoặc hai cầu), `G.navUpdate`, `G.drawNav`.
 - Chọn địa điểm trên Bản Đồ Lớn (bầy quái, Boss, NPC Cửa Hàng, Trụ Nước Thánh gần nhất) là bật dẫn đường: mũi tên vàng quanh chân nhân vật, ô "Tên · khoảng cách" ở góc trái (chạm để hủy), chấm vàng viền trắng trên bản đồ nhỏ, đường nét đứt vàng có mũi tên trên Bản Đồ Lớn. Tới nơi thì tự tắt.
+
+## Bước 15 · Minimap nhìn từ trên cao, thêm bãi quái, giao diện icon, ô dùng nhanh
+
+- **Minimap kiểu ảnh chụp trên không** (`buildAerial` trong ui.js): vẽ sẵn một lần cả thế giới (nền cỏ/đất/đầm/vùng tối theo khu, ruộng, sông có bờ cát, ao, mái nhà làng, tán cây có bóng, đá, cầu, trụ nước), rồi mỗi khung chỉ cắt phần quanh nhân vật. Chấm bầy quái, trụ nước, NPC, Boss, dẫn đường vẫn vẽ chồng lên.
+- **Bãi quái**: 44 bãi (trước 28), mỗi bãi 18 con (trước 12), thêm nhiều bãi dưới Lv 50, mỗi bãi trải rộng hơn nhiều cấp. `MONSTER.LEASH` 130 → 340 (quái đi lang thang xa nhà hơn), quái lẻ 200 con.
+- **Bỏ chip "Trụ Nước Thánh gần nhất"** (đã có dẫn đường).
+- **Cửa hàng mua trực tiếp từ NPC** (shop.js): lại sát NPC (`SHOP.TALK_RANGE`) thì khung trao đổi tự hiện, NPC Lão Tám chào/cảm ơn bằng câu ngẫu nhiên (`SHOP.GREETINGS / THANKS / BROKE`, viết lại thoại tùy ý). Đóng khung rồi vẫn còn nút "Nói chuyện" (hoặc phím B) khi còn đứng gần. Hết nút "Cửa hàng".
+- **Icon dưới minimap**: icon túi (kèm số vàng, phím I) và icon người (kèm số điểm chưa cộng, phím C). Bỏ nút chữ. Vòng cấp độ chỉ để xem, không bấm được.
+- **Bảng nhân vật có 2 tab**: "Chỉ số" (cộng điểm, chỉ số, trang bị, lưu) và "Ngoại hình" (phím K). `G.topTabs`, `G.openChar()`, `G.openCos()`.
+- **Cụm nút dùng nhanh** (góc phải dưới, ui-inv.js + css): 3 nút tròn nhiều lớp (viền kim loại, mặt kính, biểu tượng bình theo màu, huy hiệu phím 1/2/3, số lượng "x8", lớp quét hồi chiêu và số giây). Ô trống hiện dấu "+".
+- **Gán ô dùng nhanh**: trong Túi đồ mục "Ô dùng nhanh": chạm món tiêu hao rồi chạm ô, hoặc kéo món thả vào ô; món đang ở ô khác thì hai ô đổi chỗ; ✕ để gỡ. Lưu trong `G.char.quick` qua `G.saveGame()` (`G.setQuick`, `G.useQuick` ở inventory.js).

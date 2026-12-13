@@ -1,7 +1,8 @@
 /*
   GIAO DIỆN NHÂN VẬT
-  - Ô nhỏ ở góc trái trên: cấp, thanh máu, thanh kinh nghiệm (chạm vào để mở bảng).
-  - Bảng nhân vật: cộng điểm chỉ số, xem chỉ số chi tiết, xem trang bị.
+  - Ô nhỏ ở góc trái trên: cấp, thanh máu, thanh kinh nghiệm (chỉ để xem, không bấm được).
+  - Icon hình người dưới bản đồ nhỏ (hoặc phím C) mở bảng nhân vật có 2 tab: "Chỉ số" (cộng điểm, chỉ số, trang bị) và "Ngoại hình" (ui-cos.js, phím K).
+    G.topTabs(tab) dựng thanh tab dùng chung; G.openChar() / G.openCos() mở từng tab; G.closeChar() đóng cả hai.
   Dữ liệu và công thức nằm ở character.js; file này chỉ vẽ giao diện.
 */
 (function (G) {
@@ -21,11 +22,18 @@
     if (lastLv && ch.lv > lastLv) { var rg = $('lvRing'); rg.classList.remove('up'); void rg.offsetWidth; rg.classList.add('up'); }   // hiệu ứng lên cấp
     lastLv = ch.lv;
     $('pPts').hidden = ch.points <= 0; $('pPts').textContent = '+' + ch.points;
+    $('pPts2').hidden = ch.points <= 0; $('pPts2').textContent = ch.points;
     $('pHpBar').style.width = Math.max(0, Math.min(100, ch.hp / s.maxHp * 100)) + '%';
     $('pHpTxt').textContent = Math.ceil(ch.hp) + ' / ' + s.maxHp;
     $('pXpBar').style.width = xpPct + '%';
     if (!panel.hidden) { refreshLive(); }
     if (G.updateInvHud) { G.updateInvHud(); }
+  };
+
+  // ---------- thanh tab dùng chung của bảng nhân vật (Chỉ số | Ngoại hình) ----------
+  G.topTabs = function (cur) {
+    return '<div class="tabs top"><button type="button" data-top="char" class="' + (cur === 'char' ? 'on' : '') + '">Chỉ số' + (ch.points ? ' <i>' + ch.points + '</i>' : '') + '</button>' +
+      '<button type="button" data-top="cos" class="' + (cur === 'cos' ? 'on' : '') + '">Ngoại hình</button></div>';
   };
 
   // ---------- bảng nhân vật ----------
@@ -34,7 +42,7 @@
   function build() {
     var s = G.stats(), need = G.xpNeed(ch.lv), h = '', i;
     h += '<div class="sheet" role="dialog" aria-label="Nhân vật"><div class="phead"><div><small>NHÂN VẬT</small><b>Cấp ' + ch.lv + '</b></div>' +
-      '<button type="button" class="iconbtn" id="pClose" aria-label="Đóng"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>';
+      '<button type="button" class="iconbtn" id="pClose" aria-label="Đóng"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>' + G.topTabs('char');
     h += '<div class="bar hp big"><span id="qHpBar"></span><em id="qHpTxt"></em></div>';
     h += '<div class="bar xp big"><span style="width:' + (ch.lv >= PC.MAX_LV ? 100 : Math.min(100, ch.xp / need * 100)) + '%"></span><em>' +
       (ch.lv >= PC.MAX_LV ? 'Cấp tối đa' : 'Kinh nghiệm ' + ch.xp + ' / ' + need) + '</em></div>';
@@ -83,9 +91,11 @@
   }
   G.refreshCharPanel = function () { if (!panel.hidden) { var sc = panel.firstChild && panel.firstChild.scrollTop; build(); refreshLive(); if (sc) { panel.firstChild.scrollTop = sc; } } };
 
-  function open() { panel.hidden = false; build(); refreshLive(); }
+  function open() { if (G.closeCos) { G.closeCos(); } panel.hidden = false; build(); refreshLive(); }
   function close() { panel.hidden = true; }
-  btn.addEventListener('click', function () { if (panel.hidden) { open(); } else { close(); } });
+  G.openChar = open; G.closeChar = function () { close(); if (G.closeCos) { G.closeCos(); } };
+  // icon hình người: đang mở (tab nào cũng được) thì đóng, chưa mở thì vào tab Chỉ số
+  btn.addEventListener('click', function () { if (!panel.hidden || (G.cosOpen && G.cosOpen())) { G.closeChar(); } else { open(); } });
   window.addEventListener('keydown', function (e) { var k = e.key.toLowerCase(); if (k === 'c') { btn.click(); } else if (k === 'escape') { close(); } });
 
   panel.addEventListener('click', function (e) {
@@ -93,6 +103,7 @@
     var t = e.target.closest ? e.target.closest('button') : null;
     if (!t) { return; }
     if (t.id === 'pClose') { close(); }
+    else if (t.getAttribute('data-top') === 'cos') { G.openCos(); }
     else if (t.getAttribute('data-act') === 'save') { G.saveGame('manual'); saveText('✓ Đã lưu! '); }
     else if (t.getAttribute('data-act') === 'reset') {
       if (!armed) { armed = true; t.textContent = 'Bấm lần nữa để XÓA HẾT'; clearTimeout(armT); armT = setTimeout(function () { armed = false; G.refreshCharPanel(); }, 4000); }

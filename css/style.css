@@ -107,7 +107,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* ---------- ô nhân vật và bảng chỉ số ---------- */
 :root { --hp: #e0483c; --hp2: #ff7a5c; --gold: #ffd76a; --cyan: #7fe8ff; }
 .pbox {
-  pointer-events: auto; display: flex; align-items: center; gap: 10px; width: 188px; padding: 6px 10px 6px 6px; text-align: left; cursor: pointer;
+  pointer-events: none; display: flex; align-items: center; gap: 10px; width: 188px; padding: 6px 10px 6px 6px; text-align: left; cursor: default;
   background: linear-gradient(135deg, rgba(20, 28, 46, 0.82), rgba(12, 16, 28, 0.78)); border: 1px solid rgba(255, 215, 106, 0.45); border-radius: 999px 14px 14px 999px; color: var(--fg);
   -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
 }
@@ -248,12 +248,6 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .shp { font-family: var(--display); font-weight: 700; color: var(--gold); font-size: 0.9rem; }
 .shr button { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,255,255,0.1); color: var(--fg); font-weight: 600; font-size: 0.78rem; cursor: pointer; }
 .shr button:disabled { opacity: 0.4; cursor: default; }
-.pots { display: grid; gap: 6px; }
-.pots button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.05); color: var(--fg); font: inherit; cursor: pointer; }
-.pots button:disabled { opacity: 0.4; cursor: default; }
-.pots i { width: 12px; height: 18px; border-radius: 4px 4px 7px 7px; flex: none; }
-.pots span { flex: 1; font-size: 0.85rem; } .pots small { display: block; font-size: 0.68rem; color: var(--muted); }
-.pots b { color: #9dffc0; font-size: 0.8rem; }
 .gold.lk { color: #c58cff; }
 .prev { display: grid; place-items: center; border-radius: 12px; background: radial-gradient(circle at 50% 60%, rgba(120,150,220,0.25), rgba(255,255,255,0.03)); }
 .prev canvas { width: 240px; height: 200px; max-width: 100%; }
@@ -305,3 +299,63 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .nav svg { flex: none; }
 .nav b { margin-left: 2px; opacity: 0.7; font-size: 0.7rem; }
 .minfo .navbtn { margin-left: 8px; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(255, 215, 106, 0.6); background: rgba(255, 215, 106, 0.12); color: #ffd76a; font-size: 0.78rem; cursor: pointer; }
+
+
+/* ---------- Bước 15: icon dưới bản đồ nhỏ, nút trò chuyện, ô dùng nhanh tròn đa tầng ---------- */
+.ico2 { display: flex; gap: 8px; pointer-events: auto; }
+.icob { position: relative; width: 58px; height: 54px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; padding: 0; color: var(--gold);
+  background: linear-gradient(160deg, rgba(40, 52, 84, 0.9), rgba(14, 20, 36, 0.9)); border: 1.5px solid rgba(255, 215, 106, 0.55); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.06); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.icob:active { transform: scale(0.94); }
+.icob b { font-family: var(--display); font-size: 0.62rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; max-width: 54px; overflow: hidden; text-overflow: ellipsis; }
+.icob i { position: absolute; top: -6px; right: -6px; min-width: 20px; padding: 2px 5px; border-radius: 999px; background: var(--gold); color: #1a1205; font-style: normal; font-family: var(--display); font-weight: 700; font-size: 0.7rem; text-align: center; box-shadow: 0 0 8px rgba(255, 215, 106, 0.8); animation: pls 1.2s ease-in-out infinite; }
+.tabs.top { margin: 2px 0 4px; }
+.tabs.top button i { font-style: normal; background: var(--gold); color: #1a1205; border-radius: 999px; padding: 0 6px; font-size: 0.7rem; margin-left: 4px; }
+.tabs.top button.on i { background: #1a1205; color: var(--gold); }
+.tabs.sub { margin-top: 2px; }
+
+.talk { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(26px, calc(env(safe-area-inset-bottom, 0px) + 18px)); z-index: 5; padding: 11px 18px; border-radius: 999px; border: 1.5px solid rgba(255, 215, 106, 0.7); background: linear-gradient(160deg, rgba(60, 46, 20, 0.95), rgba(26, 18, 6, 0.95)); color: #ffe7a8; font-family: var(--display); font-weight: 700; font-size: 0.9rem; cursor: pointer; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5), 0 0 14px rgba(255, 215, 106, 0.3); }
+.npc { display: flex; gap: 10px; align-items: flex-start; }
+.npc .av { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 1.3rem; color: #2a1708; background: radial-gradient(circle at 35% 30%, #ffe3a3, #c98a3a); border: 2px solid #5a3a14; }
+.npc .say { position: relative; flex: 1; min-width: 0; padding: 8px 12px; border-radius: 4px 14px 14px 14px; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line); }
+.npc .say b { font-size: 0.72rem; color: var(--gold); letter-spacing: 0.06em; }
+.npc .say p { margin: 2px 0 0; font-size: 0.9rem; line-height: 1.35; }
+
+/* cụm nút tròn đa tầng: viền kim loại, mặt kính tối, lớp quét hồi chiêu, số giây, số lượng */
+.quick { display: block; width: 168px; height: 160px; bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + 12px)); transform-origin: bottom right; }
+.qs { --d: 66px; position: absolute; width: var(--d); height: var(--d); border-radius: 50%; padding: 0; cursor: pointer; border: 0; color: #fff; overflow: visible;
+  background: conic-gradient(from 210deg, #fff0b8, #b98a2e, #fff0b8 22%, #6b4a14 40%, #e9c46a 58%, #7c5719 76%, #fff0b8);
+  box-shadow: 0 0 0 2px #0a0e18, 0 5px 12px rgba(0, 0, 0, 0.65), 0 0 16px rgba(255, 215, 106, 0.4); touch-action: manipulation; }
+.qs.q0 { --d: 78px; right: 0; bottom: 0; }
+.qs.q1 { right: 88px; bottom: 4px; }
+.qs.q2 { right: 6px; bottom: 92px; }
+.qs .in { position: absolute; inset: 5px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 28%, #3d4f7c, #121a30 72%); box-shadow: inset 0 0 0 2px #0a0e18, inset 0 0 12px rgba(0, 0, 0, 0.8), inset 0 2px 0 rgba(255, 255, 255, 0.12); }
+.qs .ic { display: block; width: 56%; height: 56%; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.7)); }
+.qs .plus { display: grid; place-items: center; width: 100%; height: 100%; font-size: 2rem; line-height: 1; color: rgba(255, 215, 106, 0.55); font-family: var(--display); }
+.qs .cd { position: absolute; inset: 5px; border-radius: 50%; pointer-events: none; }
+.qs .ct { position: absolute; inset: 5px; border-radius: 50%; display: grid; place-items: center; pointer-events: none; font-family: var(--display); font-weight: 700; font-size: 0.95rem; color: #fff; text-shadow: 0 0 4px #000, 0 1px 2px #000; }
+.qs .key { position: absolute; top: -4px; left: -4px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-family: var(--display); font-weight: 700; font-size: 0.72rem; color: #fff0b8; background: #0a0e18; border: 1.5px solid #e9c46a; box-shadow: 0 1px 4px #000; }
+.qs .cnt { position: absolute; right: -5px; bottom: -3px; min-width: 28px; padding: 2px 6px; border-radius: 999px; text-align: center; font-family: var(--display); font-weight: 700; font-size: 0.8rem; line-height: 1.1; color: #1a1205; background: linear-gradient(#ffe7a0, #e0a93a); border: 1.5px solid #0a0e18; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6); }
+.qs.z { filter: grayscale(0.7) brightness(0.8); }
+.qs.empty { background: conic-gradient(from 210deg, #8a7a55, #4a3f28, #8a7a55 50%, #3a3220, #8a7a55); box-shadow: 0 0 0 2px #0a0e18, 0 3px 8px rgba(0, 0, 0, 0.5); }
+.qs:active { transform: scale(0.93); }
+@media (max-height: 460px) { .quick { transform: scale(0.8); bottom: 8px; } }
+
+/* mục "Ô dùng nhanh" trong Túi đồ */
+.hnt { font-weight: 400; font-size: 0.7rem; color: var(--muted); margin-left: 6px; letter-spacing: 0; text-transform: none; }
+.qslots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.qslot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px; padding: 14px 4px 8px; border-radius: 12px; border: 1.5px dashed rgba(255, 215, 106, 0.5); background: rgba(255, 255, 255, 0.04); font-size: 0.74rem; text-align: center; }
+.qslot em { position: absolute; top: 4px; left: 6px; font-style: normal; font-family: var(--display); font-weight: 700; font-size: 0.7rem; color: var(--gold); }
+.qslot i { width: 16px; height: 22px; border-radius: 4px 4px 8px 8px; }
+.qslot .mt0 { color: var(--muted); }
+.qslot u { position: absolute; top: 2px; right: 4px; padding: 4px; text-decoration: none; color: var(--muted); font-size: 0.75rem; cursor: pointer; }
+.qslot.tgt { border-color: var(--gold); background: rgba(255, 215, 106, 0.12); animation: pls 1s ease-in-out infinite; }
+.qslot.over { background: rgba(255, 215, 106, 0.32); border-style: solid; }
+.prow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.prow.sel { border-color: var(--gold); background: rgba(255, 215, 106, 0.14); }
+.prow i { flex: none; width: 14px; height: 20px; border-radius: 4px 4px 8px 8px; }
+.prow span { flex: 1; min-width: 0; font-size: 0.86rem; font-weight: 600; }
+.prow small { display: block; font-size: 0.68rem; font-weight: 400; color: var(--muted); }
+.prow button { padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.1); color: var(--fg); font-weight: 600; font-size: 0.8rem; cursor: pointer; }
+.prow button:disabled { opacity: 0.4; }
+.pots { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.dghost { position: fixed; z-index: 60; transform: translate(-50%, -120%); padding: 8px 12px; border-radius: 10px; color: #fff; font-weight: 700; font-size: 0.8rem; text-shadow: 0 1px 2px #000; pointer-events: none; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6); opacity: 0.92; }

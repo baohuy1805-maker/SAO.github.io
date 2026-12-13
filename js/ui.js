@@ -39,30 +39,78 @@
     return inside;
   }
 
-  G.drawMinimap = function () {
-    var P = G.P, g = mctx, MC = G.MAPCOL, i, s, p, x0, y0, x1, y1, ex = MM_RANGE + 400;
-    ox = P.x; oy = P.y;
-    g.setTransform(SC, 0, 0, SC, 0, 0);
-    g.fillStyle = MC.bg; g.fillRect(0, 0, MMS, MMS);
-    g.lineCap = 'round'; g.lineJoin = 'round';
-    x0 = P.x - ex; x1 = P.x + ex; y0 = P.y - ex; y1 = P.y + ex;
-    // lối mòn
-    g.strokeStyle = 'rgba(210,190,140,0.35)'; g.lineWidth = 0.8; g.beginPath();
-    for (i = 0; i < ROADS.length; i++) {
-      s = ROADS[i];
-      if (Math.max(s[0][0], s[1][0]) < x0 || Math.min(s[0][0], s[1][0]) > x1 || Math.max(s[0][1], s[1][1]) < y0 || Math.min(s[0][1], s[1][1]) > y1) { continue; }
-      g.moveTo(mx(s[0][0]), my(s[0][1])); g.lineTo(mx(s[1][0]), my(s[1][1]));
+  // ---------- ảnh "chụp từ trên cao" của cả thế giới, vẽ sẵn một lần rồi cắt ra từng khung cho bản đồ nhỏ ----------
+  var AT = 1536, AK = AT / W, aerial = null;
+  var GROUND = ['#6aa84f', '#a39445', '#4d6e64', '#5d3a45'];            // màu đất theo vùng cảnh quan: đồng cỏ, rừng thu, đầm, đất cháy
+  var CROWN = [['#2f7a3a', '#5fb35a'], ['#b0601f', '#e0963a'], ['#2f4f49', '#5f8c80'], ['#4a2431', '#8a4458']];   // tán cây: màu tối và màu sáng
+  function buildAerial() {
+    var c = document.createElement('canvas'); c.width = c.height = AT;
+    var g = c.getContext('2d'), R = G.mkRng(91), i, j, o, z, q;
+    var tc = document.createElement('canvas'); tc.width = tc.height = G.ZN; var tg = tc.getContext('2d');
+    for (i = 0; i < G.ZN; i++) { for (j = 0; j < G.ZN; j++) { tg.fillStyle = GROUND[G.zoneGrid[i][j]]; tg.fillRect(j, i, 1, 1); } }
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(tc, 0, 0, AT, AT);
+    for (i = 0; i < 1400; i++) {                                         // loang đất cỏ cho đỡ phẳng
+      g.fillStyle = R() < 0.5 ? 'rgba(20,50,20,0.07)' : 'rgba(255,255,200,0.06)';
+      g.beginPath(); g.arc(R() * AT, R() * AT, 6 + R() * 30, 0, 6.2832); g.fill();
     }
-    g.stroke();
-    // sông suối
-    g.strokeStyle = MC.river;
-    C.RIVER_SEGS.forEach(function (r) {
-      if (Math.max(r[0], r[2]) < x0 || Math.min(r[0], r[2]) > x1 || Math.max(r[1], r[3]) < y0 || Math.min(r[1], r[3]) > y1) { return; }
-      g.lineWidth = Math.max(1.4, r[4] * 2 * MK * 1.3); g.beginPath(); g.moveTo(mx(r[0]), my(r[1])); g.lineTo(mx(r[2]), my(r[3])); g.stroke();
+    (G.plots || []).forEach(function (p) {                               // nền ruộng, đất, bãi cỏ của các cụm công trình
+      var col = { field: '#d4b23a', dirt: '#a98a5a', meadow: '#8fd06a', rock: '#7a7a82', ring: '#b8b8a8', grave: '#3a2c44', ash: '#241422' }[p.t] || '#a98a5a';
+      g.fillStyle = col; g.globalAlpha = 0.8; g.beginPath(); g.ellipse(p.x * AK, p.y * AK, Math.max(2, p.w * AK / 2), Math.max(2, p.h * AK / 2), 0, 0, 6.2832); g.fill(); g.globalAlpha = 1;
     });
-    g.fillStyle = MC.pond; PONDS.forEach(function (q) { if (q.r && Math.abs(q.x - P.x) < ex + q.r && Math.abs(q.y - P.y) < ex + q.r) { g.beginPath(); g.arc(mx(q.x), my(q.y), Math.max(1.5, q.r * MK), 0, 6.2832); g.fill(); } });
-    g.fillStyle = MC.bridge; C.BRIDGES.forEach(function (b) { if (Math.abs(b.x - P.x) < ex && Math.abs(b.y - P.y) < ex) { g.fillRect(mx(b.x) - 2, my(b.y) - 2, 4, 4); } });
-    g.fillStyle = MC.village; g.beginPath(); g.arc(mx(HUB.x), my(HUB.y), Math.max(4, C.VILLAGE.R * 0.6 * MK), 0, 6.2832); g.fill();
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    g.strokeStyle = 'rgba(196,166,112,0.95)'; g.lineWidth = 3; g.beginPath();   // lối mòn đất
+    ROADS.forEach(function (s) { g.moveTo(s[0][0] * AK, s[0][1] * AK); g.lineTo(s[1][0] * AK, s[1][1] * AK); }); g.stroke();
+    PONDS.forEach(function (p) { if (p.r) { g.fillStyle = '#d2c28e'; g.beginPath(); g.arc(p.x * AK, p.y * AK, p.r * AK + 2, 0, 6.2832); g.fill(); g.fillStyle = '#3f93c6'; g.beginPath(); g.arc(p.x * AK, p.y * AK, p.r * AK, 0, 6.2832); g.fill(); } });
+    C.RIVER_SEGS.forEach(function (s) { g.strokeStyle = '#d2c28e'; g.lineWidth = s[4] * 2 * AK + 4; g.beginPath(); g.moveTo(s[0] * AK, s[1] * AK); g.lineTo(s[2] * AK, s[3] * AK); g.stroke(); });
+    C.RIVER_SEGS.forEach(function (s) { g.strokeStyle = '#3f93c6'; g.lineWidth = s[4] * 2 * AK; g.beginPath(); g.moveTo(s[0] * AK, s[1] * AK); g.lineTo(s[2] * AK, s[3] * AK); g.stroke(); });
+    g.strokeStyle = 'rgba(190,230,255,0.45)'; g.lineWidth = 1.6; g.beginPath(); C.RIVER_SEGS.forEach(function (s) { g.moveTo(s[0] * AK, s[1] * AK); g.lineTo(s[2] * AK, s[3] * AK); }); g.stroke();
+    // làng: nền đá cuội, hồ giữa làng và các mái nhà nhìn từ trên xuống
+    g.fillStyle = '#b9ab8c'; g.beginPath(); g.arc(HUB.x * AK, HUB.y * AK, C.VILLAGE.R * 0.72 * AK, 0, 6.2832); g.fill();
+    g.fillStyle = '#3f93c6'; g.beginPath(); g.arc(HUB.x * AK, HUB.y * AK, C.VILLAGE.LAKE.r * AK, 0, 6.2832); g.fill();
+    G.props.forEach(function (o) {
+      if (o.k === 'tree' || o.k === 'boulder') { return; }
+      if (G.dist(o.x, o.y, HUB.x, HUB.y) < C.VILLAGE.R * 0.9 && (o.k === 'house' || o.k === 'tavern' || o.k === 'church' || o.k === 'smith' || o.k === 'shop' || o.k === 'barn')) {
+        g.fillStyle = '#b8503a'; g.fillRect(o.x * AK - 4, o.y * AK - 4, 8, 8); g.fillStyle = '#7a3322'; g.fillRect(o.x * AK - 4, o.y * AK - 4, 8, 2);
+      }
+    });
+    // cây (tán tròn có điểm sáng) và đá, sắp theo y để cây phía dưới đè lên cây phía trên
+    var trees = [];
+    G.props.forEach(function (o) { if (o.k === 'tree') { trees.push(o); } });
+    trees.sort(function (a, b) { return a.y - b.y; });
+    trees.forEach(function (o) {
+      z = o.z !== undefined ? o.z : G.zoneIndexAt(o.x, o.y); q = CROWN[z] || CROWN[0];
+      var r = 3.4 + (o.s || 1) * 1.1;
+      g.fillStyle = 'rgba(0,0,0,0.22)'; g.beginPath(); g.arc(o.x * AK + 1.5, o.y * AK + 1.5, r, 0, 6.2832); g.fill();
+      g.fillStyle = q[0]; g.beginPath(); g.arc(o.x * AK, o.y * AK, r, 0, 6.2832); g.fill();
+      g.fillStyle = q[1]; g.beginPath(); g.arc(o.x * AK - r * 0.28, o.y * AK - r * 0.3, r * 0.55, 0, 6.2832); g.fill();
+    });
+    g.fillStyle = '#8a8a92';
+    G.props.forEach(function (o) { if (o.k === 'boulder') { g.beginPath(); g.arc(o.x * AK, o.y * AK, 3.2, 0, 6.2832); g.fill(); } });
+    C.BRIDGES.forEach(function (b) {
+      g.save(); g.translate(b.x * AK, b.y * AK); g.rotate(b.ang); g.fillStyle = '#a07a46'; g.strokeStyle = '#4a321a'; g.lineWidth = 1;
+      g.fillRect(-b.len * AK / 2, -b.w * AK / 2 - 1, b.len * AK, b.w * AK + 2); g.strokeRect(-b.len * AK / 2, -b.w * AK / 2 - 1, b.len * AK, b.w * AK + 2); g.restore();
+    });
+    G.SPRINGS.forEach(function (sp) {                                   // Trụ Nước Thánh: vòng nước sáng nhìn từ trên
+      g.fillStyle = 'rgba(120,230,255,0.45)'; g.beginPath(); g.arc(sp.x * AK, sp.y * AK, sp.r * AK, 0, 6.2832); g.fill();
+      g.strokeStyle = '#bff4ff'; g.lineWidth = 1.5; g.stroke();
+    });
+    // hơi tối dần ra phía rìa để có chiều sâu
+    return c;
+  }
+
+  G.drawMinimap = function () {
+    var P = G.P, g = mctx, MC = G.MAPCOL, i, p;
+    ox = P.x; oy = P.y;
+    if (!aerial) { aerial = buildAerial(); }
+    g.setTransform(SC, 0, 0, SC, 0, 0);
+    g.fillStyle = '#0d1a14'; g.fillRect(0, 0, MMS, MMS);
+    // cắt đúng vùng quanh nhân vật từ ảnh trên cao (phần vượt ngoài thế giới để tối)
+    var wx0 = P.x - MM_RANGE, wy0 = P.y - MM_RANGE, wx1 = P.x + MM_RANGE, wy1 = P.y + MM_RANGE;
+    var cx0 = Math.max(0, wx0), cy0 = Math.max(0, wy0), cx1 = Math.min(W, wx1), cy1 = Math.min(W, wy1);
+    if (cx1 > cx0 && cy1 > cy0) {
+      g.imageSmoothingEnabled = true;
+      g.drawImage(aerial, cx0 * AK, cy0 * AK, (cx1 - cx0) * AK, (cy1 - cy0) * AK, mx(cx0), my(cy0), (cx1 - cx0) * MK, (cy1 - cy0) * MK);
+    }
     // chấm bi theo chức năng
     for (i = 0; i < G.packs.length; i++) {
       p = G.packs[i];
@@ -77,12 +125,6 @@
     var bi = edgeDot(g, BOSS.x, BOSS.y, 3.4, MC.boss, '#2a0a0a');
     if (bi) { g.strokeStyle = MC.boss; g.lineWidth = 0.9; g.beginPath(); g.arc(mx(BOSS.x), my(BOSS.y), 6, 0, 6.2832); g.stroke(); }
     if (G.nav) { edgeDot(g, G.nav.x, G.nav.y, 3.4, '#ffd76a', '#ffffff'); }     // đích dẫn đường: chấm vàng viền trắng
-    var nsp = G.nearestSpring(P.x, P.y);                       // vòng xanh ngọc nhấp nháy quanh Trụ Nước Thánh gần nhất
-    if (nsp) {
-      var pp = (performance.now() % 1400) / 1400;
-      g.strokeStyle = 'rgba(127,232,255,' + (0.9 * (1 - pp)) + ')'; g.lineWidth = 1.2;
-      g.beginPath(); g.arc(mx(nsp.sp.x), my(nsp.sp.y), 3 + pp * 7, 0, 6.2832); g.stroke();
-    }
     g.fillStyle = '#ffffff'; g.strokeStyle = '#0b1220'; g.lineWidth = 0.9;      // nhân vật luôn ở giữa
     g.beginPath(); g.arc(MMS / 2, MMS / 2, 2.8, 0, 6.2832); g.fill(); g.stroke();
   };
@@ -128,14 +170,6 @@
     wasSafe = !!safe;
     var pid = pk ? pk.id : -1;
     if (pid !== savedPack) { if (savedPack !== -2) { G.saveGame('zone'); } savedPack = pid; }
-    // chỉ đường tới Trụ Nước Thánh gần nhất (mũi tên xoay + khoảng cách); gần hết máu thì nhấp nháy đỏ
-    var ns = G.nearestSpring(P.x, P.y), st = $('springTxt');
-    if (ns && !safe) {
-      var ang = Math.atan2(ns.sp.y - P.y, ns.sp.x - P.x) * 180 / Math.PI;
-      st.hidden = false; $('springArrow').style.transform = 'rotate(' + ang + 'deg)';
-      $('springDist').textContent = 'Trụ Nước Thánh · ' + Math.round(Math.max(0, ns.d - ns.sp.r) / 10) + ' m';
-      st.classList.toggle('low', G.char.hp < G.stats().maxHp * 0.4);
-    } else { st.hidden = true; }
     if (G.updateCharHud) { G.updateCharHud(); }
     if (G.navUpdate) { G.navUpdate(); }
     drawMinimap();

@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Tháp Trăm Tầng</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
 
@@ -33,7 +33,7 @@
 
   <div class="hud">
     <div class="hl">
-      <button type="button" class="pbox" id="charBtn" aria-label="Mở bảng nhân vật">
+      <div class="pbox" id="pbox">
         <span class="lvring" id="lvRing">
           <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="trk" cx="22" cy="22" r="19"/><circle class="arc" id="pXpRing" cx="22" cy="22" r="19"/></svg>
           <b id="pLv">1</b><small>LV</small>
@@ -44,16 +44,23 @@
           <span class="pline"><span class="plab">EXP</span><span class="pxp" id="pXpTxt">0%</span></span>
           <span class="bar xp"><span id="pXpBar"></span></span>
         </span>
-      </button>
+      </div>
       <div class="chip" id="zoneTxt"></div>
       <div class="chip chip-sub" id="dangerTxt"></div>
-      <div class="chip chip-sub spr" id="springTxt" hidden><svg id="springArrow" viewBox="0 0 24 24" width="16" height="16"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="springDist"></span></div>
       <button type="button" class="chip chip-sub nav" id="navTxt" hidden aria-label="Hủy dẫn đường"><svg id="navArrow" viewBox="0 0 24 24" width="16" height="16"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="navDist"></span><b>✕</b></button>
-      <button type="button" class="bagbtn" id="bagBtn" aria-label="Mở túi đồ"><span>Túi đồ</span><b id="bagGold">0</b></button>
-      <div class="menu2"><button type="button" class="bagbtn" id="cosBtn" aria-label="Ngoại hình và thú cưỡi"><span>Ngoại hình</span></button><button type="button" class="bagbtn" id="shopBtn" aria-label="Cửa hàng" hidden><span>Cửa hàng</span></button></div>
     </div>
     <div class="hr">
       <canvas id="mm" width="256" height="256"></canvas>
+      <div class="ico2">
+        <button type="button" class="icob" id="bagBtn" aria-label="Túi đồ (phím I)">
+          <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M11 9c0-3 2-5 5-5s5 2 5 5" fill="none" stroke="#c9a15a" stroke-width="2.4" stroke-linecap="round"/><path d="M7 11h18l2 15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#8a5a2b" stroke="#2a1708" stroke-width="1.6" stroke-linejoin="round"/><path d="M5.6 17h20.8" stroke="#2a1708" stroke-width="1.4" opacity=".55"/><rect x="12.5" y="15.5" width="7" height="6" rx="1.6" fill="#ffd76a" stroke="#2a1708" stroke-width="1.2"/></svg>
+          <b id="bagGold">0</b>
+        </button>
+        <button type="button" class="icob" id="charBtn" aria-label="Nhân vật: chỉ số và ngoại hình (phím C)">
+          <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="10.5" r="5.6" fill="#f2c9a0" stroke="#2a1708" stroke-width="1.6"/><path d="M5 28c0-6.2 4.8-10 11-10s11 3.8 11 10z" fill="#4f7ccf" stroke="#13203d" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <i id="pPts2" hidden>+0</i>
+        </button>
+      </div>
       <button type="button" class="iconbtn" id="fsBtn" aria-label="Bật hoặc tắt toàn màn hình" hidden>
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="fs-in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path class="fs-out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
@@ -69,6 +76,7 @@
   <div class="panel" id="shopPanel" hidden></div>
   <div class="panel" id="cosPanel" hidden></div>
   <div class="panel" id="mapPanel" hidden></div>
+  <button type="button" class="talk" id="talkBtn" hidden>Nói chuyện với thương nhân</button>
   <div class="quick" id="quick"></div>
 </div>
 
@@ -76,10 +84,10 @@
   Các file code, nạp theo đúng thứ tự từ trên xuống dưới (file sau dùng được đồ của file trước).
   Khi sửa file nào, nhớ tăng số ?v=1 thành ?v=2 để điện thoại không dùng bản cũ đã lưu tạm.
 -->
-<script src="js/config.js?v=27"></script>
+<script src="js/config.js?v=28"></script>
 <script src="js/utils.js?v=3"></script>
 <script src="js/zones.js?v=4"></script>
-<script src="js/storage.js?v=6"></script>
+<script src="js/storage.js?v=7"></script>
 <script src="js/landmarks.js?v=1"></script>
 <script src="js/world.js?v=17"></script>
 <script src="js/render.js?v=17"></script>
@@ -98,18 +106,18 @@
 <script src="js/items.js?v=6"></script>
 <script src="js/config-cosmetics.js?v=1"></script>
 <script src="js/cosmetics.js?v=1"></script>
-<script src="js/character.js?v=11"></script>
+<script src="js/character.js?v=12"></script>
 <script src="js/player.js?v=5"></script>
 <script src="js/combat.js?v=2"></script>
-<script src="js/inventory.js?v=3"></script>
+<script src="js/inventory.js?v=4"></script>
 <script src="js/input.js?v=2"></script>
 <script src="js/nav.js?v=1"></script>
-<script src="js/ui.js?v=20"></script>
+<script src="js/ui.js?v=21"></script>
 <script src="js/bigmap.js?v=6"></script>
-<script src="js/ui-char.js?v=14"></script>
-<script src="js/ui-inv.js?v=3"></script>
-<script src="js/shop.js?v=2"></script>
-<script src="js/ui-cos.js?v=1"></script>
+<script src="js/ui-char.js?v=15"></script>
+<script src="js/ui-inv.js?v=4"></script>
+<script src="js/shop.js?v=3"></script>
+<script src="js/ui-cos.js?v=2"></script>
 <script src="js/main.js?v=9"></script>
 </body>
 </html>

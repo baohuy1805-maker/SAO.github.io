@@ -1,11 +1,11 @@
 /*
   GIAO DIỆN NGOẠI HÌNH VÀ THÚ CƯỠI
-  Nút "Ngoại hình" (hoặc phím K): xem nhân vật, đổi tóc, khuôn mặt, màu da, thú cưỡi; dùng Đá May Mắn để quay món mới theo độ hiếm.
+  Tab "Ngoại hình" trong bảng nhân vật (icon hình người, hoặc phím K): xem nhân vật, đổi tóc, khuôn mặt, màu da, thú cưỡi; dùng Đá May Mắn để quay món mới theo độ hiếm.
   Logic quay và dữ liệu: cosmetics.js, config-cosmetics.js.
 */
 (function (G) {
   'use strict';
-  var $ = G.$, C = G.CFG, CS = C.COSMETICS, ch = G.char, panel = $('cosPanel'), btn = $('cosBtn'), tab = 'hair', res = null, err = null;
+  var $ = G.$, C = G.CFG, CS = C.COSMETICS, ch = G.char, panel = $('cosPanel'), tab = 'hair', res = null, err = null;
   var LABEL = { str: 'STR', vit: 'VIT', agi: 'AGI', dex: 'DEX', hp: 'Máu', atk: 'Sát thương', def: 'Thủ', spd: 'Tốc độ chạy', aspd: 'Tốc độ đánh', eva: 'Né', leech: 'Hút máu' };
   var PCT = { spd: 1, aspd: 1, eva: 1, leech: 1 };
   function bonusText(b) {
@@ -17,9 +17,9 @@
   function render() {
     var sc = panel.firstChild ? panel.firstChild.scrollTop : 0, lucky = ch.mats.lucky || 0, i, h;
     h = '<div class="sheet" role="dialog" aria-label="Ngoại hình"><div class="phead"><div><small>NGOẠI HÌNH</small><b>Nhân vật</b></div><span class="gold lk">' + lucky + ' Đá May Mắn</span>' +
-      '<button type="button" class="iconbtn" data-act="close" aria-label="Đóng"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>';
+      '<button type="button" class="iconbtn" data-act="close" aria-label="Đóng"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>' + G.topTabs('cos');
     h += '<div class="prev"><canvas id="cosPrev" width="240" height="200"></canvas></div>';
-    h += '<div class="tabs">' + CS.CATS.map(function (c) { return '<button type="button" class="' + (c.id === tab ? 'on' : '') + '" data-tab="' + c.id + '">' + c.name + '</button>'; }).join('') + '</div>';
+    h += '<div class="tabs sub">' + CS.CATS.map(function (c) { return '<button type="button" class="' + (c.id === tab ? 'on' : '') + '" data-tab="' + c.id + '">' + c.name + '</button>'; }).join('') + '</div>';
     h += '<div class="cg">';
     CS[tab].forEach(function (it) {
       var has = G.cosHas(tab, it.id), worn = ch.cos.wear[tab] === it.id, R = CS.RARITY[it.r];
@@ -43,15 +43,16 @@
   }
   G.refreshCosPanel = function () { if (!panel.hidden) { render(); } };
 
-  function open() { res = null; err = null; panel.hidden = false; render(); }
+  function open() { res = null; err = null; if (G.closeChar) { panel.hidden = true; $('charPanel').hidden = true; } panel.hidden = false; render(); }
   function close() { panel.hidden = true; }
-  btn.addEventListener('click', function () { if (panel.hidden) { open(); } else { close(); } });
-  window.addEventListener('keydown', function (e) { var k = e.key.toLowerCase(); if (k === 'k') { btn.click(); } else if (k === 'escape') { close(); } });
+  G.openCos = open; G.closeCos = close; G.cosOpen = function () { return !panel.hidden; };
+  window.addEventListener('keydown', function (e) { var k = e.key.toLowerCase(); if (k === 'k') { if (panel.hidden) { open(); } else { G.closeChar(); } } else if (k === 'escape') { close(); } });
   panel.addEventListener('click', function (e) {
     if (e.target === panel) { close(); return; }
     var t = e.target.closest ? e.target.closest('button') : null; if (!t || t.disabled) { return; }
     var act = t.getAttribute('data-act'), tb = t.getAttribute('data-tab'), w = t.getAttribute('data-wear'), r = t.getAttribute('data-roll');
     if (act === 'close') { close(); }
+    else if (t.getAttribute('data-top') === 'char') { G.openChar(); }
     else if (tb) { tab = tb; render(); }
     else if (w) { G.cosWear(tab, w); render(); }
     else if (act === 'dismount') { G.cosWear('mount', null); render(); }

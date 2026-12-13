@@ -23,7 +23,7 @@
     { id: 'dex', tag: 'DEX', name: 'Khéo léo',   sub: 'HIT', desc: 'Chính xác = chí mạng, sát thương chí mạng' }
   ];
 
-  var ch = G.char = { lv: 1, xp: 0, points: PC.START_POINTS, alloc: { str: 0, vit: 0, agi: 0, dex: 0 }, equip: {}, hp: 0,
+  var ch = G.char = { quick: ['pot_s', 'pot_m', 'pot_l'], lv: 1, xp: 0, points: PC.START_POINTS, alloc: { str: 0, vit: 0, agi: 0, dex: 0 }, equip: {}, hp: 0,
     gold: 0, mats: {}, bag: [], uid: 1,
     cos: { own: {}, wear: { hair: null, face: null, skin: null, mount: null }, pity: 0, pulls: 0 } };   // cos: ngoại hình đã có / đang mặc (cosmetics.js)
   ch.mats.pot_s = PC.START_POTS || 0;                                       // nhân vật mới có sẵn vài bình nhỏ
@@ -148,6 +148,10 @@
         ch.cos.pity = Math.max(0, c.cos.pity | 0); ch.cos.pulls = Math.max(0, c.cos.pulls | 0);
       }
       for (var mk in G.MATS) { ch.mats[mk] = Math.max(0, (c.mats && c.mats[mk]) | 0); }
+      if (Array.isArray(c.quick)) {                                         // ô dùng nhanh: chỉ nhận món tiêu hao còn tồn tại, không trùng nhau
+        ch.quick = [0, 1, 2].map(function (i) { var id = c.quick[i]; return id && G.MATS[id] && G.MATS[id].pot ? id : null; });
+        ch.quick.forEach(function (id, i) { if (id && ch.quick.indexOf(id) !== i) { ch.quick[i] = null; } });
+      }
       ch.hp = +c.hp || 0;
     }
     for (var mk2 in G.MATS) { ch.mats[mk2] = ch.mats[mk2] || 0; }

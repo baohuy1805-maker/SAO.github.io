@@ -145,7 +145,7 @@ Game.CFG = {
     Máu và sức đánh tính theo cấp bằng công thức trong js/monsters.js (hàm monsterStats).
   */
   DENS_MUL: 0.6,                       // nhân mật độ cây, đá, cỏ trên toàn map (nhỏ hơn 1 = thoáng hơn)
-  MONSTER: { LEASH: 130, ACTIVE: 800, MIN_GAP: 110 },
+  MONSTER: { LEASH: 340, ACTIVE: 800, MIN_GAP: 110 },
 
   /*
     BẦY QUÁI ĐỒNG CẤP (Bước 11): quái không còn rải theo vùng mà tập trung thành từng bầy ở những bãi cố định.
@@ -156,37 +156,53 @@ Game.CFG = {
   */
   TIER_LV: [15, 30, 50],
   PACKS: [
-    { name: 'Bãi Slime Bắc', x: 8900, y: 7780, r: 418, lv: [1,7], n: 12 },
-    { name: 'Bãi Slime Đông Nam', x: 11450, y: 11860, r: 404, lv: [8,14], n: 12 },
-    { name: 'Bãi Slime Tây', x: 6870, y: 10290, r: 369, lv: [8,14], n: 12 },
-    { name: 'Bãi Slime Đông', x: 12390, y: 8650, r: 396, lv: [9,15], n: 12 },
-    { name: 'Sói Rừng Bắc', x: 11290, y: 5340, r: 405, lv: [21,27], n: 12 },
-    { name: 'Sói Rừng Tây Nam', x: 7640, y: 14250, r: 372, lv: [25,31], n: 12 },
-    { name: 'Sói Rừng Tây Bắc', x: 4960, y: 7080, r: 366, lv: [27,33], n: 12 },
-    { name: 'Oan Hồn Gò Đông Nam', x: 14480, y: 12560, r: 417, lv: [30,36], n: 12 },
-    { name: 'Oan Hồn Đầm Đông', x: 15490, y: 8710, r: 412, lv: [32,38], n: 12 },
-    { name: 'Oan Hồn Đầm Tây', x: 3780, y: 10680, r: 399, lv: [32,38], n: 12 },
-    { name: 'Oan Hồn Đầm Bắc', x: 9210, y: 3450, r: 402, lv: [34,40], n: 12 },
-    { name: 'Oan Hồn Đầm Đông Bắc', x: 14800, y: 5250, r: 369, lv: [38,44], n: 12 },
-    { name: 'Oan Hồn Đầm Tây Bắc', x: 6170, y: 3640, r: 366, lv: [39,45], n: 12 },
-    { name: 'Oan Hồn Đầm Đông Nam', x: 12550, y: 16530, r: 409, lv: [44,50], n: 12 },
-    { name: 'Oan Hồn Đầm Tây Nam', x: 3160, y: 13920, r: 380, lv: [46,52], n: 12 },
-    { name: 'Quỷ Cổng Tây', x: 1420, y: 8930, r: 387, lv: [49,55], n: 12 },
-    { name: 'Quỷ Cổng Đông', x: 17560, y: 11790, r: 371, lv: [50,56], n: 12 },
-    { name: 'Quỷ Cổng Nam', x: 8310, y: 18240, r: 363, lv: [54,60], n: 12 },
-    { name: 'Quỷ Cổng Bắc', x: 10660, y: 910, r: 375, lv: [54,60], n: 12 },
-    { name: 'Quỷ Thạch Đông Nam', x: 16460, y: 15210, r: 397, lv: [55,61], n: 12 },
-    { name: 'Quỷ Thạch Đông', x: 18260, y: 7170, r: 364, lv: [56,62], n: 12 },
-    { name: 'Quỷ Thạch Tây Nam', x: 4820, y: 17270, r: 398, lv: [56,62], n: 12 },
-    { name: 'Quỷ Thạch Đông Bắc', x: 14520, y: 1450, r: 409, lv: [60,66], n: 12 },
-    { name: 'Quỷ Thạch Tây Bắc', x: 1140, y: 4970, r: 416, lv: [61,67], n: 12 },
-    { name: 'Quỷ Cổng Đông Bắc', x: 18250, y: 2440, r: 397, lv: [73,79], n: 12 },
-    { name: 'Quỷ Cổng Tây Nam', x: 810, y: 18300, r: 403, lv: [75,80], n: 12 },
-    { name: 'Quỷ Cổng Tây Bắc', x: 1510, y: 1230, r: 397, lv: [75,80], n: 12 },
-    { name: 'Quỷ Cổng Đông Nam', x: 18240, y: 17760, r: 367, lv: [75,80], n: 12 }
+    { name: 'Bãi Slime Bắc', x: 8900, y: 7780, r: 537, lv: [1,7], n: 18 },
+    { name: 'Bãi Slime Tây', x: 7680, y: 9770, r: 491, lv: [1,7], n: 18 },
+    { name: 'Bãi Slime Đông', x: 12290, y: 8750, r: 470, lv: [7,14], n: 18 },
+    { name: 'Sói Đồi Tây Nam', x: 7650, y: 12470, r: 504, lv: [12,19], n: 18 },
+    { name: 'Sói Rừng Nam', x: 9690, y: 13130, r: 532, lv: [13,20], n: 18 },
+    { name: 'Sói Rừng Đông', x: 12980, y: 10810, r: 489, lv: [13,20], n: 18 },
+    { name: 'Sói Rừng Đông Nam', x: 11660, y: 12540, r: 487, lv: [13,20], n: 18 },
+    { name: 'Sói Rừng Đông Bắc', x: 11470, y: 5510, r: 515, lv: [20,27], n: 18 },
+    { name: 'Sói Rừng Tây Bắc', x: 6020, y: 6110, r: 504, lv: [24,31], n: 18 },
+    { name: 'Sói Rừng Tây', x: 4510, y: 10340, r: 527, lv: [25,32], n: 18 },
+    { name: 'Sói Rừng Tây Nam', x: 5290, y: 12460, r: 488, lv: [25,32], n: 18 },
+    { name: 'Sói Đồi Nam', x: 11190, y: 14460, r: 486, lv: [25,32], n: 18 },
+    { name: 'Sói Đồi Đông Bắc', x: 14300, y: 7250, r: 476, lv: [26,33], n: 18 },
+    { name: 'Oan Hồn Đầm Bắc', x: 9070, y: 4200, r: 518, lv: [27,34], n: 18 },
+    { name: 'Oan Hồn Đầm Đông', x: 15490, y: 8710, r: 530, lv: [32,39], n: 18 },
+    { name: 'Oan Hồn Đầm Tây Nam', x: 7190, y: 15130, r: 500, lv: [32,39], n: 18 },
+    { name: 'Oan Hồn Gò Tây Bắc', x: 4150, y: 7030, r: 537, lv: [32,39], n: 18 },
+    { name: 'Oan Hồn Đầm Đông Nam', x: 14360, y: 13510, r: 506, lv: [33,40], n: 18 },
+    { name: 'Oan Hồn Rừng Bắc', x: 11410, y: 3410, r: 472, lv: [35,42], n: 18 },
+    { name: 'Oan Hồn Đầm Đông Bắc', x: 14490, y: 5360, r: 471, lv: [36,43], n: 18 },
+    { name: 'Oan Hồn Đầm Nam', x: 9780, y: 16170, r: 481, lv: [36,43], n: 18 },
+    { name: 'Oan Hồn Đầm Tây Bắc', x: 5090, y: 4450, r: 534, lv: [38,45], n: 18 },
+    { name: 'Oan Hồn Gò Đông', x: 16430, y: 11210, r: 484, lv: [40,47], n: 18 },
+    { name: 'Oan Hồn Đầm Tây', x: 2580, y: 10450, r: 509, lv: [40,47], n: 18 },
+    { name: 'Oan Hồn Gò Đông Bắc', x: 13420, y: 3470, r: 519, lv: [41,48], n: 18 },
+    { name: 'Oan Hồn Gò Đông Nam', x: 14220, y: 15650, r: 513, lv: [44,51], n: 18 },
+    { name: 'Oan Hồn Gò Bắc', x: 8900, y: 1960, r: 493, lv: [45,52], n: 18 },
+    { name: 'Oan Hồn Rừng Tây Bắc', x: 3170, y: 5030, r: 530, lv: [46,53], n: 18 },
+    { name: 'Quỷ Thạch Tây Nam', x: 2760, y: 13600, r: 506, lv: [47,54], n: 18 },
+    { name: 'Quỷ Cổng Tây', x: 1420, y: 8930, r: 502, lv: [49,56], n: 18 },
+    { name: 'Quỷ Thạch Nam', x: 12570, y: 17240, r: 535, lv: [49,56], n: 18 },
+    { name: 'Quỷ Cổng Bắc', x: 11040, y: 1210, r: 498, lv: [51,58], n: 18 },
+    { name: 'Quỷ Cổng Nam', x: 7690, y: 18160, r: 531, lv: [53,60], n: 18 },
+    { name: 'Quỷ Thạch Đông', x: 17910, y: 12820, r: 471, lv: [54,61], n: 18 },
+    { name: 'Quỷ Dung Nham Tây Nam', x: 4140, y: 16620, r: 536, lv: [54,61], n: 18 },
+    { name: 'Quỷ Dung Nham Tây Bắc', x: 6120, y: 1420, r: 529, lv: [54,61], n: 18 },
+    { name: 'Quỷ Cổng Đông', x: 18380, y: 7930, r: 536, lv: [55,62], n: 18 },
+    { name: 'Quỷ Thạch Đông Nam', x: 16670, y: 15470, r: 515, lv: [57,64], n: 18 },
+    { name: 'Quỷ Thạch Tây Bắc', x: 1140, y: 4970, r: 535, lv: [60,67], n: 18 },
+    { name: 'Quỷ Thạch Đông Bắc', x: 14330, y: 1260, r: 508, lv: [60,67], n: 18 },
+    { name: 'Quỷ Cổng Đông Bắc', x: 17730, y: 2490, r: 501, lv: [69,76], n: 18 },
+    { name: 'Quỷ Cổng Tây Bắc', x: 1150, y: 1070, r: 486, lv: [75,80], n: 18 },
+    { name: 'Quỷ Cổng Tây Nam', x: 1330, y: 18180, r: 508, lv: [75,80], n: 18 },
+    { name: 'Quỷ Cổng Đông Nam', x: 17450, y: 18290, r: 502, lv: [75,80], n: 18 }
   ],
   // QUÁI LẺ: rải ngẫu nhiên khắp map ngoài các bãi (n con); cấp theo khoảng cách tới làng từ d0 (cấp 2) tới d1 (cấp PACK_LV_MAX), dao động ±spread/2 nên con yếu con mạnh
-  LONERS: { n: 170, d0: 1700, d1: 11500, spread: 16, minVillage: 900, packGap: 300 },
+  LONERS: { n: 200, d0: 1700, d1: 11500, spread: 16, minVillage: 900, packGap: 300 },
   PACK_LV_MAX: 80,
 
   // BOSS Tầng 1: đứng trong hang ở góc Đông Bắc, xa nhất (ô H8); gateGap = khoảng cách từ rìa hang tới cổng đá ở phía Nam hang. speed: tốc độ đuổi (pixel/giây); aggroR: khoảng cách bắt đầu đuổi;
@@ -274,6 +290,11 @@ Game.CFG = {
   // CỬA HÀNG (xem js/shop.js): chỉ mở khi đứng gần NPC Cửa Hàng ở trung tâm làng (NPC_RANGE), mua bằng vàng
   SHOP: {
     REQUIRE_VILLAGE: true,
+    TALK_RANGE: 150,                                   // lại sát NPC gần hơn số này thì khung trao đổi tự hiện
+    NPC_NAME: 'Lão Tám',
+    GREETINGS: ['Chào lính mới! Cần bình máu hay đá may mắn không?', 'Đi săn về à? Mua chút bình máu cho chắc ăn nhé.', 'Hàng ngon giá phải chăng đây, xem thử đi!', 'Ngoài kia nguy hiểm lắm, nhớ mang đủ bình nghe.'],
+    THANKS: ['Cảm ơn nhé, lần sau ghé tiếp!', 'Chốt đơn! Chúc săn vui.', 'Hàng tốt đấy, đừng để chết phí.'],
+    BROKE: ['Hết vàng rồi à? Đi cày thêm đi.', 'Thiếu tiền thì chịu thôi, ta không cho nợ.'],
     NPC_RANGE: 230,                                    // phải đứng cách NPC Cửa Hàng gần hơn số này mới mở được (DEBUG thì mở ở đâu cũng được)
     LUCKY_PRICE: 800                                   // giá 1 Đá May Mắn
   },
