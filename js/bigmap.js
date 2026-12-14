@@ -39,7 +39,7 @@
   function build() {
     var h = '<div class="sheet mapsheet" role="dialog" aria-label="Bản đồ lớn"><div class="phead"><div><small>THÁP TRĂM TẦNG · TẦNG 1</small><b>Bản Đồ Lớn</b></div>' +
       '<button type="button" class="iconbtn" data-act="close" aria-label="Đóng"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>' +
-      '<canvas id="bigMapCv" width="' + S + '" height="' + S + '"></canvas>' +
+      '<div class="mbody"><canvas id="bigMapCv" width="' + S + '" height="' + S + '"></canvas><div class="mside">' +
       '<div class="mlegend"><span><i style="background:' + MC.player + '"></i>Bạn</span><span><i style="background:' + MC.shop + '"></i>Cửa Hàng</span><span><i style="background:' + MC.spring + '"></i>Trụ Nước Thánh</span><span><i style="background:' + MC.boss + '"></i>Boss</span><span><i style="background:#6fb6c0"></i>Sông suối</span><span><i style="background:' + MC.bridge + '"></i>Cầu</span>' +
       '</div><div class="mlegend">';
     [0, 1, 2, 3].forEach(function (t) { h += '<span><i style="background:' + TIERC[t] + '"></i>' + G.TIER_NAMES[t] + ' ' + ['Lv 1–' + C.TIER_LV[0], 'Lv ' + C.TIER_LV[0] + '–' + C.TIER_LV[1], 'Lv ' + C.TIER_LV[1] + '–' + C.TIER_LV[2], 'Lv ' + C.TIER_LV[2] + '+'][t] + '</span>'; });
@@ -49,7 +49,7 @@
     });
     h += '<button type="button" class="mrow" data-pk="shop"><i style="background:' + MC.shop + '"></i><b>NPC Cửa Hàng</b><span>Làng</span><em data-d="shop"></em></button>';
     h += '<button type="button" class="mrow" data-pk="spring"><i style="background:' + MC.spring + '"></i><b>Trụ Nước Thánh gần nhất</b><span>Hồi máu</span><em data-d="spring"></em></button>';
-    h += '<button type="button" class="mrow" data-pk="boss"><i style="background:' + MC.boss + '"></i><b>' + esc(BOSS.name) + '</b><span>Lv ' + BOSS.level + '</span><em data-d="boss"></em></button></div></div>';
+    h += '<button type="button" class="mrow" data-pk="boss"><i style="background:' + MC.boss + '"></i><b>' + esc(BOSS.name) + '</b><span>Lv ' + BOSS.level + '</span><em data-d="boss"></em></button></div></div></div></div>';
     panel.innerHTML = h;
     cv = $('bigMapCv'); ctx = cv.getContext('2d'); info = $('mapInfo');
     rows = [].slice.call(panel.querySelectorAll('.mrow'));

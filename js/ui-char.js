@@ -26,7 +26,7 @@
     $('pHpTxt').textContent = 'HP: ' + Math.ceil(ch.hp) + ' / ' + s.maxHp;
     $('pHpBar').parentNode.classList.toggle('low', ch.hp / s.maxHp < 0.3);
     var mt = ch.cos.wear.mount && G.cosItem('mount', ch.cos.wear.mount), mEl = $('petTxt');
-    mEl.textContent = 'Thú cưỡi: ' + (mt ? mt.name + ' (100/100)' : 'chưa có'); $('petBar').style.width = mt ? '100%' : '0%';
+    mEl.textContent = 'Thú cưỡi: ' + (mt ? mt.name + ' (100/100)' : 'chưa có');
     var lk = JSON.stringify(ch.cos.wear);                                    // vẽ lại chân dung khi đổi ngoại hình
     if (lk !== lastLook) { lastLook = lk; var av = $('avCv'), x = av.getContext('2d'); x.clearRect(0, 0, 96, 96); x.save(); x.translate(48, 46 + (ch.cos.wear.mount ? 52 : 35) * 3.4); x.scale(3.4, 3.4); G.drawAvatar(x, 0, 0, { face: 1, mv: false, phase: 0 }); x.restore(); }
     $('pXpBar').style.width = xpPct + '%';

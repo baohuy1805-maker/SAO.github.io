@@ -270,12 +270,12 @@
     if (a <= 0) { return; }
     ctx.save();
     ctx.globalAlpha = a;
-    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
     circ(j.cx, j.cy, R); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.38)'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = 'rgba(242,165,74,0.6)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.26)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(242,165,74,0.4)';
     circ(j.kx, j.ky, R * 0.42); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.38)'; ctx.stroke();
     ctx.restore();
   }
 

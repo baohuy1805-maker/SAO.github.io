@@ -23,7 +23,7 @@
     { id: 'dex', tag: 'DEX', name: 'Khéo léo',   sub: 'HIT', desc: 'Chính xác = chí mạng, sát thương chí mạng' }
   ];
 
-  var ch = G.char = { quick: ['pot_s', 'pot_m'], skills: ['luot_gio', 'bang_tram', 'no_long'], opt: { auto: true, party: true }, lv: 1, xp: 0, points: PC.START_POINTS, alloc: { str: 0, vit: 0, agi: 0, dex: 0 }, equip: {}, hp: 0,
+  var ch = G.char = { quick: ['pot_s', 'pot_m'], skills: ['luot_gio', 'bang_tram', 'no_long', 'cham_gio'], opt: { auto: true, party: true }, lv: 1, xp: 0, points: PC.START_POINTS, alloc: { str: 0, vit: 0, agi: 0, dex: 0 }, equip: {}, hp: 0,
     gold: 0, mats: {}, bag: [], uid: 1,
     cos: { own: {}, wear: { hair: null, face: null, skin: null, mount: null }, pity: 0, pulls: 0 } };   // cos: ngoại hình đã có / đang mặc (cosmetics.js)
   ch.mats.pot_s = PC.START_POTS || 0;                                       // nhân vật mới có sẵn vài bình nhỏ
@@ -152,7 +152,7 @@
         ch.quick = [0, 1].map(function (i) { var id = c.quick[i]; return id && G.MATS[id] && G.MATS[id].pot ? id : null; });
         if (ch.quick[0] && ch.quick[0] === ch.quick[1]) { ch.quick[1] = null; }
       }
-      if (Array.isArray(c.skills)) { ch.skills = c.skills.slice(0, 3).map(String); }   // kiểm tra id ở skills.js
+      if (Array.isArray(c.skills)) { ch.skills = c.skills.slice(0, 4).map(String); }   // kiểm tra id ở skills.js
       if (c.opt) { ch.opt.auto = c.opt.auto !== false; ch.opt.party = c.opt.party !== false; }
       ch.hp = +c.hp || 0;
     }

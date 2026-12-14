@@ -504,3 +504,121 @@ body.portrait .rot { display: grid; }
 .pc { padding: 2px 6px 2px 2px; } .pa { width: 30px; height: 30px; font-size: 0.9rem; } .pi .hb { height: 11px; }
 .pc.warn { animation: warnGlow 1.1s ease-in-out infinite; }
 @keyframes warnGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 106, 90, 0); } 50% { box-shadow: 0 0 10px 2px rgba(255, 106, 90, 0.8); } }
+
+/* ======== Bản Đồ Lớn cho màn ngang: bản đồ vuông bên trái (đúng tỉ lệ, không bị kéo dãn), chú giải + danh sách cuộn bên phải ======== */
+.mapsheet { width: 100%; height: 100%; max-height: 100%; border-radius: 0; border: 0; padding-top: max(8px, env(safe-area-inset-top, 0px)); gap: 6px; overflow: hidden; }
+.mapsheet .phead b { font-size: 1.1rem; } .mapsheet .phead small { font-size: 0.6rem; }
+.mapsheet .phead .iconbtn { width: 32px; height: 32px; }
+.mbody { flex: 1 1 auto; min-height: 0; display: flex; gap: 12px; }
+.mapsheet > .mbody { flex: 1 1 auto; }
+#bigMapCv { flex: none; height: 100%; width: auto; max-height: none; max-width: 58%; aspect-ratio: 1; align-self: flex-start; object-fit: contain; touch-action: none; }
+.mside { flex: 1 1 0; min-width: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+.mside > * { flex: none; }
+@media (max-width: 700px) { #bigMapCv { max-width: 52%; } .mlegend { font-size: 0.66rem; } }
+
+/* ======== Bước 17c: chia lại cụm nút theo vòng cung đều quanh nút Đánh thường, cần mờ, đồng đội thu nhỏ ======== */
+/* tâm nút Đánh thường (42, 56) tính từ góc phải dưới; 3 kỹ năng cách tâm 84px ở góc 180°, 135°, 90° (cách đều nhau); 2 ô bình thẳng hàng bên trái cung */
+.quick { width: 290px; height: 170px; }
+.qs.atk { --d: 84px; right: 0; bottom: 14px; }
+.qs.sk { --d: 54px; }
+.qs.s0 { right: 99px; bottom: 29px; }
+.qs.s1 { right: 74px; bottom: 88px; }
+.qs.s2 { right: 15px; bottom: 113px; }
+.qs.q0, .qs.q1 { --d: 48px; bottom: 26px; }
+.qs.q0 { right: 226px; } .qs.q1 { right: 172px; }
+.qs.q0 .lab, .qs.q1 .lab { left: auto; right: -6px; top: auto; bottom: -5px; transform: none; width: auto; margin: 0; }
+.qs.q0 .lab b, .qs.q1 .lab b { display: none; }
+.qs.q0 .lab small, .qs.q1 .lab small { display: block; padding: 1px 6px; border-radius: 999px; font-size: 0.62rem; color: #1a1205; text-shadow: none; background: linear-gradient(#ffe7a0, #e0a93a); border: 1.5px solid #0a0e18; }
+.qs.atk .lab { margin-top: 1px; } .qs.atk .lab b { font-size: 0.56rem; }
+
+.joybase { opacity: 0.32; border-width: 2px; box-shadow: none; background: rgba(255, 255, 255, 0.04); }
+.joybase .ar { opacity: 0.45; } .joybase .kn { opacity: 0.8; }
+
+.party { gap: 2px; margin-left: 4px; }
+.pc { width: 98px; padding: 1px 4px 1px 1px; gap: 3px; border-width: 1px; border-radius: 999px 6px 6px 999px; animation: none; }
+.pc.warn { animation: none; border-color: #ff6a5a; }
+.pa { width: 13px; height: 13px; font-size: 0.5rem; border-width: 1px; }
+.pa small { display: none; }
+.pi { flex-direction: row; align-items: center; gap: 3px; }
+.pi b { font-size: 0.48rem; width: 34px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pi .hb { flex: 1; height: 5px; border-width: 0; } .pi .hb em { display: none; }
+.ps { width: 10px; height: 10px; font-size: 0.42rem; border-width: 1px; border-radius: 3px; }
+.qs.atk .auto { top: auto; bottom: 7px; left: 50%; transform: translateX(-50%); }
+
+/* ======== Bước 17d: tinh chỉnh độ hoàn thiện ======== */
+.hud #mm { width: 104px; height: 104px; background: rgba(8, 14, 24, 0.6); border: 2px solid rgba(233, 196, 106, 0.9); box-shadow: 0 0 0 1.5px #0a0e18, 0 2px 8px rgba(0, 0, 0, 0.5); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.hud > .tl { gap: 5px; }
+.pet { margin: 0 0 0 8px; width: auto; }
+.party { margin-left: 4px; }
+.pa { background: radial-gradient(circle at 35% 30%, #3a4666, #141b2e 85%); border: 1.5px solid var(--c); overflow: hidden; padding: 0; }
+.pa svg { width: 100%; height: 100%; display: block; }
+.pc { border-color: rgba(160, 185, 235, 0.3); }
+.goldrow { margin-left: 4px; }
+
+/* cụm chiến đấu: sát vòng cung hơn, viền sáng, nền tối */
+.quick { width: 262px; height: 160px; }
+.quick::before { content: ""; position: absolute; right: -16px; bottom: -14px; width: 250px; height: 190px; border-radius: 50% 0 0 0; background: radial-gradient(ellipse at 100% 100%, rgba(4, 8, 16, 0.62) 0%, rgba(4, 8, 16, 0.38) 55%, transparent 80%); pointer-events: none; z-index: -1; }
+.qs { box-shadow: 0 0 0 3px rgba(5, 8, 16, 0.9), 0 5px 12px rgba(0, 0, 0, 0.7), 0 0 14px rgba(255, 215, 106, 0.45); }
+.qs.sk { box-shadow: 0 0 0 3px rgba(5, 8, 16, 0.9), 0 5px 12px rgba(0, 0, 0, 0.7), 0 0 16px color-mix(in srgb, var(--rc) 65%, transparent); }
+.qs.atk { --d: 84px; right: 0; bottom: 14px; }
+.qs.s0 { right: 89px; bottom: 29px; }
+.qs.s1 { right: 67px; bottom: 81px; }
+.qs.s2 { right: 15px; bottom: 103px; }
+.qs.q0, .qs.q1 { --d: 48px; bottom: 32px; }
+.qs.q0 { right: 206px; } .qs.q1 { right: 153px; }
+.qs.atk .auto { bottom: 7px; }
+.quick { height: 170px; }
+.qs.sk { --d: 52px; }
+.qs.s0 { right: 96px; bottom: 30px; } .qs.s1 { right: 73px; bottom: 87px; } .qs.s2 { right: 16px; bottom: 110px; }
+.qs.q0 { right: 212px; } .qs.q1 { right: 158px; }
+
+/* ======== Bước 18: bố cục theo ảnh mẫu 1344x756. Nút góc dưới tính theo chiều cao màn (--u = H/756 px = 1 điểm ảnh của ảnh mẫu), HUD mờ để thấy rõ khung chơi ======== */
+.joybase { display: none; }
+.quick { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform: none; right: auto; bottom: auto; pointer-events: none; }
+.quick::before { display: none; }
+.quick > .qs { position: absolute; pointer-events: auto; translate: -50% -50%; right: auto; bottom: auto; opacity: 0.88; }
+/* tâm nút Đánh thường (91.7%, 83%). Đường kính theo thứ tự: Đánh thường 120 > kỹ năng 80 > bình 62 (đơn vị --u) */
+.quick > .qs.atk { --d: calc(var(--u, 0.52px) * 120); left: 91.7%; top: 83%; }
+.quick > .qs.sk { --d: calc(var(--u, 0.52px) * 80); }
+.quick > .qs.s0 { left: calc(91.7% - var(--u, 0.52px) * 159); top: calc(83% - var(--u, 0.52px) * 43); }
+.quick > .qs.s1 { left: calc(91.7% - var(--u, 0.52px) * 95); top: calc(83% - var(--u, 0.52px) * 135); }
+.quick > .qs.s2 { left: calc(91.7% + var(--u, 0.52px) * 14); top: calc(83% - var(--u, 0.52px) * 164); }
+.quick > .qs.s3 { left: 78.5%; top: 89.5%; }
+.quick > .qs.q0, .quick > .qs.q1 { --d: calc(var(--u, 0.52px) * 62); top: 89.5%; }
+.quick > .qs.q0 { left: 61%; } .quick > .qs.q1 { left: 69.5%; }
+.qs { box-shadow: 0 0 0 calc(var(--u, 0.52px) * 4) rgba(5, 8, 16, 0.75), 0 3px 8px rgba(0, 0, 0, 0.5); }
+.qs.sk { box-shadow: 0 0 0 calc(var(--u, 0.52px) * 4) rgba(5, 8, 16, 0.75), 0 3px 8px rgba(0, 0, 0, 0.5), 0 0 10px color-mix(in srgb, var(--rc) 50%, transparent); }
+.qs .in { inset: calc(var(--d) * 0.07); }
+.qs .cd, .qs .ct { inset: calc(var(--d) * 0.07); }
+.qs .ct { font-size: calc(var(--d) * 0.28); }
+.qs .key { width: calc(var(--u, 0.52px) * 26); height: calc(var(--u, 0.52px) * 26); font-size: calc(var(--u, 0.52px) * 15); top: calc(var(--u, 0.52px) * -4); right: calc(var(--u, 0.52px) * -4); }
+.qs.sk .key, .qs.q0 .key, .qs.q1 .key { right: calc(var(--u, 0.52px) * -4); top: calc(var(--u, 0.52px) * -4); left: auto; }
+/* nhãn dưới nút: tên + số lượng (Q, E) */
+.quick > .qs.q0 .lab, .quick > .qs.q1 .lab { left: 50%; right: auto; top: 100%; bottom: auto; transform: translateX(-50%); width: calc(var(--u, 0.52px) * 130); margin-top: calc(var(--u, 0.52px) * 6); }
+.quick > .qs.q0 .lab b, .quick > .qs.q1 .lab b { display: block; font-size: max(8px, calc(var(--u, 0.52px) * 15)); white-space: nowrap; }
+.quick > .qs.q0 .lab small, .quick > .qs.q1 .lab small { padding: 0; background: none; border: 0; color: #ffe08a; font-size: max(8px, calc(var(--u, 0.52px) * 15)); text-shadow: 0 1px 3px #000, 0 0 5px #000; }
+.qs.atk .lab { width: calc(var(--u, 0.52px) * 160); margin-top: calc(var(--u, 0.52px) * 6); } .qs.atk .lab b { font-size: max(8px, calc(var(--u, 0.52px) * 17)); }
+.qs .auto { font-size: max(7px, calc(var(--u, 0.52px) * 13)); }
+
+/* HUD mờ hơn để nổi bật khung chơi */
+.me { background: linear-gradient(135deg, rgba(22, 30, 50, 0.5), rgba(10, 14, 26, 0.42)); border-width: 1.5px; border-color: rgba(255, 215, 106, 0.6); box-shadow: none; }
+.tc { background: linear-gradient(rgba(40, 26, 20, 0.58), rgba(20, 12, 12, 0.55)); border-width: 1.5px; box-shadow: none; }
+.bf { background: rgba(10, 14, 26, 0.55); }
+.hud #mm { background: rgba(8, 14, 24, 0.42); box-shadow: 0 0 0 1px rgba(10, 14, 26, 0.7); border-width: 1.5px; }
+.sys .iconbtn { background: rgba(11, 18, 32, 0.4); }
+.goldrow { opacity: 0.95; }
+
+/* đồng đội: kích thước như ảnh mẫu nhưng nhỏ lại chút */
+.party { gap: 4px; margin-left: 2px; }
+.pc { width: 172px; padding: 2px 6px 2px 2px; gap: 6px; border-width: 1px; border-radius: 999px 10px 10px 999px; background: linear-gradient(135deg, rgba(18, 26, 44, 0.5), rgba(10, 14, 26, 0.4)); }
+.pa { width: 30px; height: 30px; border-width: 2px; }
+.pi { flex-direction: column; align-items: stretch; gap: 2px; }
+.pi b { font-size: 0.64rem; width: auto; }
+.pi .hb { height: 10px; } .pi .hb em { display: flex; font-size: 0.52rem; padding-left: 5px; }
+.ps { width: 18px; height: 18px; font-size: 0.6rem; border-width: 1.5px; border-radius: 6px; }
+
+/* hàng icon dưới minimap: nhỏ lại, còn 2 icon (bản đồ lớn mở bằng cách chạm minimap) */
+.ico3 { gap: 10px; }
+.icb { width: 40px; font-size: 0.52rem; gap: 1px; padding: 2px 0 0; }
+.icb svg { width: 24px; height: 24px; padding: 2px; border-radius: 8px; background: rgba(14, 20, 36, 0.55); border-width: 1px; }
+.icb i { right: 2px; min-width: 14px; font-size: 0.55rem; padding: 0 4px; }

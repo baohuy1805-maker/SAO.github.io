@@ -210,3 +210,22 @@ Chỉ sửa phần dựng/vẽ bản đồ Tầng 1, không đụng gameplay, ch
 - **Cài đặt** (bánh răng): Tự động đánh, hiện thẻ đồng đội mẫu, Lưu ngay, bảng phím tắt.
 - **Bỏ** nút Về làng và nút Cửa hàng (theo yêu cầu: mua trực tiếp qua NPC).
 - **Save cũ**: giữ nguyên version. Save có 3 ô dùng nhanh thì lấy 2 ô đầu; thiếu `skills` / `opt` thì dùng mặc định; id lạ hoặc trùng bị thay bằng mặc định (`sanitize` trong skills.js). Lưu thêm `char.skills`, `char.opt`, `char.quick` (2 ô).
+
+## Bước 17b · Bản Đồ Lớn cho màn ngang
+
+- Bản đồ vuông đúng tỉ lệ bên trái (cao hết khung, không bị kéo dãn), bên phải là chú giải, thông tin địa điểm và danh sách bãi quái cuộn riêng (`.mbody`, `.mside` trong css/style.css; markup ở bigmap.js `build`).
+
+## Bước 17c · Chia lại cụm nút
+- 3 kỹ năng cách đều quanh nút Đánh thường (cung 180°, 135°, 90°); 2 ô bình Q, E thẳng hàng bên trái cung, số lượng là huy hiệu nhỏ. Chip AUTO nằm trong nút Đánh thường.
+- Cần di chuyển mờ hơn (độ mờ 0.32). Thẻ đồng đội mẫu thu nhỏ còn khoảng 1/3: một dòng gồm chân dung, tên, thanh máu, icon trạng thái.
+
+## Bước 17d · Tinh chỉnh độ hoàn thiện
+- Minimap tối giản: nền tối bán trong suốt, chỉ chấm bi quanh nhân vật (`MM_RANGE` = 2000) và 2 vòng khoảng cách mờ; không vẽ địa hình (hàm `buildAerial` không còn được gọi).
+- Bỏ thanh kẻ dưới dòng Thú cưỡi; đồng đội dùng khung chân dung nhỏ viền màu (SVG) thay chữ cái; khoảng cách các khối bên trái đều 5px.
+- Cụm chiến đấu sát vòng cung hơn (bán kính 80px quanh nút Đánh thường), viền tối dày + nền tối mờ phía sau (`.quick::before`).
+
+## Bước 18 · Bố cục theo ảnh mẫu
+- Nút góc dưới tính theo chiều cao màn: `--u` = chiều cao / 756 (js/ui.js `fitHud`). Tâm nút Đánh thường (91.7%, 83%); đường kính Đánh thường 120 > kỹ năng 80 > bình 62. 3 kỹ năng vòng cung bán kính 165, nút kỹ năng thứ 4 cùng hàng với Q, E ở đáy màn. Phím 1–4 (kỹ năng), Q, E (bình).
+- Bỏ cần cố định: chạm bất kỳ đâu hiện cần nổi mờ (render.js `drawJoystick`), nhả tay là mất.
+- Bỏ icon Bản đồ (chạm minimap mở Bản Đồ Lớn), icon nhỏ lại; HUD mờ hơn; thẻ đồng đội về cỡ gần ảnh mẫu.
+- Save cũ có 3 kỹ năng: ô thứ 4 tự điền kỹ năng còn thiếu (`sanitize` ở skills.js).

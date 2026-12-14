@@ -18,7 +18,7 @@
 
   // ---------- bản đồ nhỏ: chỉ soi phạm vi quanh nhân vật (nhân vật luôn ở giữa, hướng Bắc ở trên) ----------
   // MM_RANGE là nửa bề rộng vùng nhìn thấy (pixel thật); chạm vào để mở Bản Đồ Lớn xem toàn bộ.
-  var MMS = 128, MM_RANGE = 2400, MK = MMS / (MM_RANGE * 2);
+  var MMS = 128, MM_RANGE = 2000, MK = MMS / (MM_RANGE * 2);
   var mmCv = $('mm'), mctx = mmCv.getContext('2d'), SC = mmCv.width / MMS;
   function dotAt(g, x, y, r, fill, line) {
     g.fillStyle = fill; g.strokeStyle = line || '#07100c'; g.lineWidth = 0.9;
@@ -101,22 +101,16 @@
   G.drawMinimap = function () {
     var P = G.P, g = mctx, MC = G.MAPCOL, i, p;
     ox = P.x; oy = P.y;
-    if (!aerial) { aerial = buildAerial(); }
     g.setTransform(SC, 0, 0, SC, 0, 0);
-    g.fillStyle = '#0d1a14'; g.fillRect(0, 0, MMS, MMS);
-    // cắt đúng vùng quanh nhân vật từ ảnh trên cao (phần vượt ngoài thế giới để tối)
-    var wx0 = P.x - MM_RANGE, wy0 = P.y - MM_RANGE, wx1 = P.x + MM_RANGE, wy1 = P.y + MM_RANGE;
-    var cx0 = Math.max(0, wx0), cy0 = Math.max(0, wy0), cx1 = Math.min(W, wx1), cy1 = Math.min(W, wy1);
-    if (cx1 > cx0 && cy1 > cy0) {
-      g.imageSmoothingEnabled = true;
-      g.drawImage(aerial, cx0 * AK, cy0 * AK, (cx1 - cx0) * AK, (cy1 - cy0) * AK, mx(cx0), my(cy0), (cx1 - cx0) * MK, (cy1 - cy0) * MK);
-    }
+    g.clearRect(0, 0, MMS, MMS);                                  // tối giản: nền tối bán trong suốt (CSS), chỉ chấm bi + 2 vòng khoảng cách mờ
+    g.strokeStyle = 'rgba(255,255,255,0.10)'; g.lineWidth = 0.6;
+    g.beginPath(); g.arc(MMS / 2, MMS / 2, MMS * 0.25, 0, 6.2832); g.stroke(); g.beginPath(); g.arc(MMS / 2, MMS / 2, MMS * 0.46, 0, 6.2832); g.stroke();
     // chấm bi theo chức năng
     for (i = 0; i < G.packs.length; i++) {
       p = G.packs[i];
       if (Math.abs(p.x - P.x) < MM_RANGE + p.r && Math.abs(p.y - P.y) < MM_RANGE + p.r) {
         g.fillStyle = p.color; g.globalAlpha = 0.22; g.beginPath(); g.arc(mx(p.x), my(p.y), p.r * MK, 0, 6.2832); g.fill(); g.globalAlpha = 1;   // vòng mờ cho biết cỡ bãi
-        dotAt(g, mx(p.x), my(p.y), 2.6, p.color);
+        dotAt(g, mx(p.x), my(p.y), 3, p.color);
       }
     }
     G.SPRINGS.forEach(function (sp) { edgeDot(g, sp.x, sp.y, 2.4, MC.spring); });
@@ -188,12 +182,12 @@
     $('tgtBar').style.width = Math.max(0, m.hp / m.maxHp * 100) + '%';
     $('tgtTxt').textContent = 'HP: ' + Math.ceil(m.hp).toLocaleString('vi-VN') + ' / ' + m.maxHp.toLocaleString('vi-VN');
   }
-  $('mapBtn').addEventListener('click', function () { if (G.openBigMap) { G.openBigMap(); } });
 
   // ---------- màn hình ngang: co giãn HUD theo chiều cao màn, nhắc xoay ngang, FPS và giờ ----------
   function fitHud() {
     var k = Math.max(0.8, Math.min(1.6, window.innerHeight / 420));
     document.documentElement.style.setProperty('--hs', k.toFixed(3));
+    document.documentElement.style.setProperty('--u', (window.innerHeight / 756).toFixed(4) + 'px');   // 1 đơn vị = 1 điểm ảnh của ảnh mẫu 1344x756 (nút góc dưới tính theo chiều cao màn)
     document.body.classList.toggle('portrait', window.innerHeight > window.innerWidth);
   }
   window.addEventListener('resize', fitHud); window.addEventListener('orientationchange', fitHud); fitHud();

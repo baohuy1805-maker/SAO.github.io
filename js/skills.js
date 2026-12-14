@@ -1,7 +1,7 @@
 /*
   KỸ NĂNG (không dùng mana, chỉ có hồi chiêu) VÀ HIỆU ỨNG (buff / debuff)
   - G.SKILLS: bảng kỹ năng { tên, độ hiếm, hồi chiêu (giây), ... }. Thêm kỹ năng mới: thêm 1 dòng ở đây + 1 biểu tượng ở ui-skills.js.
-  - ch.skills: 3 kỹ năng đang gắn vào 3 ô (phím 1, 2, 3). G.setSkill(ô, id) gán (trùng thì hai ô đổi chỗ), G.moveSkill(ô, +1/-1) đổi thứ tự. Lưu qua G.saveGame('skills').
+  - ch.skills: 4 kỹ năng đang gắn vào 4 ô (phím 1, 2, 3, 4). G.setSkill(ô, id) gán (trùng thì hai ô đổi chỗ), G.moveSkill(ô, +1/-1) đổi thứ tự. Lưu qua G.saveGame('skills').
   - G.useSkill(ô): dùng kỹ năng; G.skillCd(id): số giây còn hồi.
   - Hiệu ứng: G.buffs (danh sách đang dính), G.addBuff(id, giây), G.buffMul('atk' | 'spd') (nhân vào sát thương / tốc độ chạy), G.clearBuffs().
     Quái đánh trúng có thể gây debuff lên người chơi (G.rollDebuff, theo loại quái); Băng Trảm làm quái chậm, Nộ Long Trảm làm quái chảy máu.
@@ -20,8 +20,8 @@
 
   // chuẩn hóa dữ liệu kỹ năng từ bản lưu (id lạ hoặc trùng thì thay bằng mặc định)
   (function sanitize() {
-    var def = ['luot_gio', 'bang_tram', 'no_long'], out = [], i, id;
-    for (i = 0; i < 3; i++) { id = ch.skills[i]; if (!G.SKILLS[id] || out.indexOf(id) >= 0) { id = def.filter(function (d) { return out.indexOf(d) < 0; })[0]; } out.push(id); }
+    var def = ['luot_gio', 'bang_tram', 'no_long', 'cham_gio'], out = [], i, id;
+    for (i = 0; i < 4; i++) { id = ch.skills[i]; if (!G.SKILLS[id] || out.indexOf(id) >= 0) { id = def.filter(function (d) { return out.indexOf(d) < 0; })[0]; } out.push(id); }
     ch.skills = out;
   })();
 
@@ -29,12 +29,12 @@
   var cd = {};
   G.skillCd = function (id) { return cd[id] || 0; };
   G.setSkill = function (i, id) {
-    if (!(i >= 0 && i < 3) || !G.SKILLS[id]) { return false; }
+    if (!(i >= 0 && i < 4) || !G.SKILLS[id]) { return false; }
     var j = ch.skills.indexOf(id); if (j >= 0 && j !== i) { ch.skills[j] = ch.skills[i]; }
     ch.skills[i] = id; G.saveGame('skills'); return true;
   };
   G.moveSkill = function (i, d) {
-    var j = i + d; if (j < 0 || j > 2) { return false; }
+    var j = i + d; if (j < 0 || j > 3) { return false; }
     var t = ch.skills[i]; ch.skills[i] = ch.skills[j]; ch.skills[j] = t; G.saveGame('skills'); return true;
   };
 
@@ -117,7 +117,7 @@
   window.addEventListener('keydown', function (e) {
     var n = +e.key, k = e.key.toLowerCase();
     if (e.ctrlKey || e.altKey || e.metaKey) { return; }
-    if (n >= 1 && n <= 3) { G.useSkill(n - 1); }
+    if (n >= 1 && n <= 4) { G.useSkill(n - 1); }
     else if (k === 'q') { G.useQuick(0); if (G.updateInvHud) { G.updateInvHud(); } }
     else if (k === 'e') { G.useQuick(1); if (G.updateInvHud) { G.updateInvHud(); } }
     else if (e.key === ' ') { e.preventDefault(); G.attackNow(); }

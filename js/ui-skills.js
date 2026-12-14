@@ -1,5 +1,5 @@
 /*
-  GIAO DIỆN CHIẾN ĐẤU: nút ĐÁNH THƯỜNG, 3 nút kỹ năng xếp vòng cung (phím 1, 2, 3), hàng buff/debuff dưới thanh mục tiêu, thẻ đồng đội mẫu,
+  GIAO DIỆN CHIẾN ĐẤU: nút ĐÁNH THƯỜNG, 4 nút kỹ năng (3 xếp vòng cung + 1 ở hàng dưới, phím 1 đến 4), hàng buff/debuff dưới thanh mục tiêu, thẻ đồng đội mẫu,
   bảng Kỹ năng (nút ≡ hoặc phím V: gán và sắp xếp thứ tự), bảng Cài đặt (nút bánh răng).
   Logic kỹ năng và hiệu ứng: skills.js. Hai ô vật phẩm Q, E: ui-inv.js.
   Đồng đội hiện là THẺ MẪU để xem bố cục (PARTY_DEMO bên dưới, tắt được trong Cài đặt), chưa có chức năng thật.
@@ -27,7 +27,7 @@
   });
   quick.appendChild(atkB);
   var sk = [], i;
-  for (i = 0; i < 3; i++) {
+  for (i = 0; i < 4; i++) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'qs sk s' + i;
     b.innerHTML = '<span class="in"><span class="ic"></span></span><span class="cd"></span><span class="ct"></span><em class="key">' + (i + 1) + '</em>';
     (function (k) { b.addEventListener('click', function () { G.useSkill(k); }); })(i);
@@ -38,7 +38,7 @@
 
   function paintSkills() {
     var k, q, id, S, c;
-    for (k = 0; k < 3; k++) {
+    for (k = 0; k < 4; k++) {
       q = sk[k]; id = ch.skills[k]; S = G.SKILLS[id]; c = G.skillCd(id);
       if (q.id !== id) { q.id = id; q.ic.innerHTML = ICON[id]; q.el.style.setProperty('--rc', G.RARITY_SK[S.rar].color); q.el.setAttribute('aria-label', S.name + ' (phím ' + (k + 1) + ')'); }
       q.cd.style.background = c > 0 ? 'conic-gradient(rgba(6,10,22,0.7) ' + (c / S.cd * 360).toFixed(1) + 'deg, transparent 0)' : 'none';
@@ -87,11 +87,11 @@
   var skp = $('skPanel'), sel = null;
   function skRender() {
     var h = '<div class="sheet" role="dialog" aria-label="Kỹ năng"><div class="phead"><div><small>KỸ NĂNG · KHÔNG CẦN MANA</small><b>Gán và sắp xếp</b></div><button type="button" class="iconbtn" data-act="close" aria-label="Đóng">' + CLOSE + '</button></div>';
-    h += '<h3>3 ô đang dùng <small class="hnt">phím 1, 2, 3</small></h3><div class="sks">';
+    h += '<h3>4 ô đang dùng <small class="hnt">phím 1, 2, 3, 4</small></h3><div class="sks">';
     ch.skills.forEach(function (id, k) {
       var S = G.SKILLS[id], R = G.RARITY_SK[S.rar];
       h += '<div class="skr' + (sel ? ' tgt' : '') + '" data-slot="' + k + '" style="--rc:' + R.color + '"><em>' + (k + 1) + '</em><span class="si">' + ICON[id] + '</span><span class="sn"><b>' + S.name + '</b><small>' + R.name + ' · hồi ' + S.cd + 's</small></span>' +
-        '<button type="button" data-mv="' + k + ':-1"' + (k === 0 ? ' disabled' : '') + ' aria-label="Lên">▲</button><button type="button" data-mv="' + k + ':1"' + (k === 2 ? ' disabled' : '') + ' aria-label="Xuống">▼</button></div>';
+        '<button type="button" data-mv="' + k + ':-1"' + (k === 0 ? ' disabled' : '') + ' aria-label="Lên">▲</button><button type="button" data-mv="' + k + ':1"' + (k === 3 ? ' disabled' : '') + ' aria-label="Xuống">▼</button></div>';
     });
     h += '</div><h3>Tất cả kỹ năng <small class="hnt">' + (sel ? 'Chạm một ô ở trên để gán ' + G.SKILLS[sel].name : 'Chạm kỹ năng rồi chạm ô để gán') + '</small></h3><div class="sks">';
     G.SKILL_IDS.forEach(function (id) {
@@ -121,7 +121,7 @@
     stp.innerHTML = '<div class="sheet" role="dialog" aria-label="Cài đặt"><div class="phead"><div><small>CÀI ĐẶT</small><b>Tùy chọn</b></div><button type="button" class="iconbtn" data-act="close" aria-label="Đóng">' + CLOSE + '</button></div>' +
       '<div class="tg2"><span><b>Tự động đánh</b><small>Tắt thì chỉ đánh khi bấm nút ĐÁNH THƯỜNG (hoặc phím Space)</small></span><button type="button" class="' + (ch.opt.auto ? 'on' : '') + '" data-opt="auto">' + (ch.opt.auto ? 'BẬT' : 'TẮT') + '</button></div>' +
       '<div class="tg2"><span><b>Thẻ đồng đội mẫu</b><small>Chỉ để xem bố cục, chưa có đồng đội thật</small></span><button type="button" class="' + (ch.opt.party ? 'on' : '') + '" data-opt="party">' + (ch.opt.party ? 'HIỆN' : 'ẨN') + '</button></div>' +
-      '<div class="sv"><small>Phím tắt PC: WASD / mũi tên đi · Space đánh · 1 2 3 kỹ năng · Q E bình · I túi · C nhân vật · K ngoại hình · V kỹ năng · B nói chuyện NPC</small><div><button type="button" data-act="save">Lưu ngay</button></div></div></div>';
+      '<div class="sv"><small>Phím tắt PC: WASD / mũi tên đi · Space đánh · 1 2 3 4 kỹ năng · Q E bình · I túi · C nhân vật · K ngoại hình · V kỹ năng · B nói chuyện NPC</small><div><button type="button" data-act="save">Lưu ngay</button></div></div></div>';
   }
   function stClose() { stp.hidden = true; }
   $('setBtn').addEventListener('click', function () { if (stp.hidden) { stRender(); stp.hidden = false; } else { stClose(); } });
