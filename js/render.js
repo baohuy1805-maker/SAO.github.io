@@ -307,8 +307,8 @@
     var ms = G.monsters;
     for (i = 0; i < ms.length; i++) {
       o = ms[i];
-      if (o.dead) { continue; }
-      if (o.x > cx - 90 && o.x < cx + view.w + 90 && o.y > cy - 40 && o.y < cy + view.h + 130) { items.push({ y: o.y, m: o }); }
+      if (o.dead && !G.corpseVisible(o)) { continue; }          // quái đã hạ thì ẩn (trừ lúc đang chạy animation chết)
+      if (G.monsterOnScreen(o)) { items.push({ y: o.y, m: o }); }   // chỉ vẽ quái nằm trong khung màn hình (có chừa lề cho tên và thanh máu)
     }
     items.push({ y: P.y, pl: true });
     items.sort(function (a, b) { return a.y - b.y; });

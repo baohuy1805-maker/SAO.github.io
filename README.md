@@ -229,3 +229,18 @@ Chỉ sửa phần dựng/vẽ bản đồ Tầng 1, không đụng gameplay, ch
 - Bỏ cần cố định: chạm bất kỳ đâu hiện cần nổi mờ (render.js `drawJoystick`), nhả tay là mất.
 - Bỏ icon Bản đồ (chạm minimap mở Bản Đồ Lớn), icon nhỏ lại; HUD mờ hơn; thẻ đồng đội về cỡ gần ảnh mẫu.
 - Save cũ có 3 kỹ năng: ô thứ 4 tự điền kỹ năng còn thiếu (`sanitize` ở skills.js).
+
+## Bước 19 · Quái dùng hình có animation (Slime)
+- **Bộ nạp ảnh** `js/images.js`: `Game.loadImage(đường_dẫn)` nạp một lần, trả về `{img, ok, fail}`. Hình chưa nạp xong hoặc thiếu file thì game vẽ bằng code như cũ, không bị lỗi.
+- **Quái dùng hình nhiều khung**: thêm `sheet` vào `G.registerMonster` (xem chú thích đầu `js/monsters/slime.js`). Mỗi hành động một file hình (walk đi, idle đứng, hurt bị đánh, attack ra đòn), các khung xếp ngang, 4 hàng là 4 hướng (xuống, lên, trái, phải). Quái tự chọn hành động và hướng theo lúc đang đi, đứng, bị đánh hay ra đòn.
+- **Slime Cỏ** đã dùng bộ Slime 1 (thư mục `img/monsters/slime1/`, khung 64x64, bản có sẵn bóng). Có thêm run.png và death.png trong thư mục để dành, chưa dùng.
+- Quái bị đánh giờ giữ trạng thái "bị đánh" 0.25 giây (trước là 0.15) để kịp thấy animation.
+- **Thêm quái mới dùng hình**: (1) chép các file hình vào `img/monsters/ten-quai/`; (2) copy `js/monsters/slime.js` thành file mới, sửa id, tên, zone, đường dẫn, số khung, `scale`; (3) thêm một dòng `<script src="js/monsters/ten-quai.js?v=1"></script>` vào index.html cạnh các quái khác. Muốn đổi hình thì đổi số `?v=` sau tên file hình.
+- Bản quyền: hình lấy từ gói miễn phí của Craftpix, repo công khai nên cần đọc kỹ giấy phép của họ (dùng trong game, có bắt ghi nguồn không, có cho đăng lại file ảnh không).
+
+## Bước 20 · Hoàn thiện hệ thống quái dùng hình
+- **js/monsters.js** đầy đủ cho các quái sau: hành động `idle, walk, run, hurt, attack, death`. Quái **chạy (run)** khi đuổi người chơi hoặc chạy về nhà, thiếu run thì dùng walk. Quái có `death` thì xác nằm lại `deathDur` giây (mặc định 1.2) để chạy animation chết rồi mờ dần, sau đó mới biến mất và hồi sinh như cũ. Quái không có `death` (sói, oan hồn, quỷ, boss hiện tại) vẫn biến mất ngay.
+- `frames` có thể bỏ trống: game tự tính = chiều rộng ảnh / `fw`. Hình chỉ **một hàng** thì bỏ `rows`, game tự lật theo hướng quái (`facing: -1` nếu hình vẽ quay mặt sang trái). `ax`, `ay`, `fw`, `fh`, `scale` có giá trị mặc định.
+- **Chỉ vẽ quái trong khung màn hình**: `G.monsterOnScreen(m)` (js/monsters.js) kiểm tra theo camera, chừa lề đủ cho thân, tên và thanh máu; render.js chỉ vẽ quái qua hàm này. Chữ tên quái đo một lần rồi nhớ lại cho nhẹ máy. Quái ở xa vẫn chỉ được tính hành vi khi ở gần người chơi như trước.
+- **Chấm đỏ trên minimap** cho mọi quái còn sống nằm đúng trong khung màn hình (`G.monsterOnScreen(m, true)`, js/ui.js `drawMinimap`).
+- **js/monsters/_mau.js** viết lại thành mẫu đầy đủ để copy khi thêm quái mới. **slime.js** đã có thêm `run` và `death`.

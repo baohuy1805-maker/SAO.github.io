@@ -113,6 +113,10 @@
         dotAt(g, mx(p.x), my(p.y), 3, p.color);
       }
     }
+    for (i = 0; i < G.monsters.length; i++) {                      // chấm đỏ cho từng quái đang nằm trong khung màn hình
+      p = G.monsters[i];
+      if (!p.dead && G.monsterOnScreen(p, true)) { dotAt(g, mx(p.x), my(p.y), 1.7, '#ff3b3b', '#3a0606'); }
+    }
     G.SPRINGS.forEach(function (sp) { edgeDot(g, sp.x, sp.y, 2.4, MC.spring); });
     edgeDot(g, G.SHOP_NPC.x, G.SHOP_NPC.y, 3, MC.shop, '#5a3d05');
     if (Math.abs(G.SHOP_NPC.x - P.x) < MM_RANGE && Math.abs(G.SHOP_NPC.y - P.y) < MM_RANGE) { g.fillStyle = '#5a3d05'; g.font = '700 4.4px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', mx(G.SHOP_NPC.x), my(G.SHOP_NPC.y) + 0.3); }

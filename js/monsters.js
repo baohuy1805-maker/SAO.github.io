@@ -25,6 +25,14 @@
   G.registerMonster = function (def) {
     def.r = def.r || 14; def.h = def.h || 36; def.speed = def.speed || 30;
     if (def.img) { def._img = new Image(); def._img.src = def.img; }
+    if (def.sheet) {                                            // hình nhiều khung hình: điền giá trị mặc định rồi nạp từng hành động
+      var S = def.sheet;
+      S.fw = S.fw || 64; S.fh = S.fh || 64; S.scale = S.scale || 1; S.facing = S.facing || 1;
+      if (S.ax == null) { S.ax = S.fw / 2; }
+      if (S.ay == null) { S.ay = Math.round(S.fh * 0.6); }
+      S.anims = S.anims || {};
+      Object.keys(S.anims).forEach(function (k) { var a = S.anims[k]; a.fps = a.fps || 10; a.e = G.loadImage(a.src); });
+    }
     G.MONSTER_TYPES.push(def);
   };
 
@@ -134,10 +142,10 @@
   // người chơi (hoặc thứ gì khác) gây sát thương lên quái
   G.damageMonster = function (m, dmg, crit) {
     if (m.dead) { return; }
-    m.hp -= dmg; m.hurtT = 0.15;
+    m.hp -= dmg; m.hurtT = HURT_ANIM;
     if (G.floatText) { G.floatText(m.x, m.y - m.type.h * m.s - 6, (crit ? '' : '') + dmg, crit ? '#ffd76a' : '#ffffff', crit ? 20 : 14); }
     if (m.hp <= 0) {
-      m.hp = 0; m.dead = true; m.deadT = m.boss ? C.BOSS.respawn : CB.RESPAWN; m.state = 'idle';
+      m.hp = 0; m.dead = true; m.deadAge = 0; m.deadT = m.boss ? C.BOSS.respawn : CB.RESPAWN; m.state = 'idle';
       var xp = G.monsterXp(m);
       if (G.floatText) { G.floatText(m.x, m.y - 30, '+' + xp + ' XP', '#7ec0ff', 15); }
       G.addXp(xp);
@@ -147,7 +155,7 @@
   };
 
   function respawn(m) {
-    m.dead = false; m.hp = m.maxHp; m.x = m.hx; m.y = m.hy; m.tx = m.hx; m.ty = m.hy; m.state = 'idle'; m.wait = 1; m.atkT = 0; m.slowT = 0; m.bleedT = 0;
+    m.dead = false; m.deadAge = -1; m.hp = m.maxHp; m.x = m.hx; m.y = m.hy; m.tx = m.hx; m.ty = m.hy; m.state = 'idle'; m.wait = 1; m.atkT = 0; m.slowT = 0; m.bleedT = 0;
   }
 
   // đi tới (tx, ty) với tốc độ sp; trả về khoảng cách còn lại
@@ -156,6 +164,7 @@
     if (d > 0.01) {
       var k = Math.min(step, d) / d; m.x += dx * k; m.y += dy * k; m.moving = true;
       if (Math.abs(dx) > 1) { m.face = dx > 0 ? 1 : -1; }
+      m.dir = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? 'down' : 'up') : (dx > 0 ? 'right' : 'left');   // 4 hướng cho hình có sẵn
     }
     return d;
   }
@@ -165,7 +174,7 @@
     var P = G.P, list = G.monsters, i, m, A = M.ACTIVE, ai, d, sp, dt, safe = !!G.safeAt(P.x, P.y), ok = !safe && !P.dead && !(P.invul > 0), reach, a;
     for (i = 0; i < list.length; i++) {
       m = list[i]; dt = dt0;
-      if (m.dead) { m.deadT -= dt; if (m.deadT <= 0) { respawn(m); } continue; }
+      if (m.dead) { if (m.deadAge >= 0) { m.deadAge += dt; } m.deadT -= dt; if (m.deadT <= 0) { respawn(m); } continue; }
       if (m.slowT > 0) { m.slowT -= dt0; dt = dt0 * 0.5; }                      // Làm Chậm (kỹ năng Băng Trảm)
       if (m.bleedT > 0) { m.bleedT -= dt0; m.bleedTick -= dt0; if (m.bleedTick <= 0) { m.bleedTick = 1; G.damageMonster(m, m.bleedDmg, false); if (m.dead) { continue; } } }   // Chảy Máu (Nộ Long Trảm)
       if (m.hurtT > 0) { m.hurtT -= dt; }
@@ -190,8 +199,9 @@
           if (d > reach) { moveTo(m, gx, gy, m.type.speed * ai.chaseMul, dt); }
           else {
             if (Math.abs(P.x - m.x) > 1) { m.face = P.x > m.x ? 1 : -1; }
+            m.dir = Math.abs(P.y - m.y) > Math.abs(P.x - m.x) ? (P.y > m.y ? 'down' : 'up') : (P.x > m.x ? 'right' : 'left');
             m.atkT -= dt;
-            if (m.atkT <= 0) { m.atkT = ai.atkCd; m.atkAnim = 0.25; if (G.hurtPlayer) { G.hurtPlayer(m.atk, m); } }
+            if (m.atkT <= 0) { m.atkT = ai.atkCd; m.atkAnim = ATK_ANIM; if (G.hurtPlayer) { G.hurtPlayer(m.atk, m); } }
           }
           G.collide(m, m.r + 4);
         }
@@ -222,8 +232,74 @@
   };
 
   // ---------- vẽ ----------
+  var ATK_ANIM = 0.25, HURT_ANIM = 0.25;           // thời gian (giây) animation ra đòn và bị đánh; phải khớp với m.atkAnim và m.hurtT ở trên
+
+  // Quái có nằm trong khung màn hình không. strict = true: đúng khung màn hình (dùng cho chấm đỏ minimap);
+  // mặc định chừa lề đủ cho thân, vòng sáng, tên và thanh máu để quái không bị cắt đột ngột ở mép màn hình.
+  G.monsterOnScreen = function (m, strict) {
+    var c = G.cam, v = G.view, t = m.type, up, side;
+    if (strict) { return m.x >= c.x && m.x <= c.x + v.w && m.y >= c.y && m.y <= c.y + v.h; }
+    up = t.h * m.s + 40;
+    side = Math.max(60, (t.sheet ? t.sheet.fw * t.sheet.scale * 0.5 : 40) * m.s + 20, m.r * 2.2);
+    return m.x > c.x - side && m.x < c.x + v.w + side && m.y > c.y - 30 && m.y < c.y + v.h + up;
+  };
+
+  // số khung của một hành động: ghi trong frames, nếu bỏ trống thì tự tính từ chiều rộng ảnh
+  function frameCount(S, an) { return an.frames || Math.max(1, Math.floor(an.e.img.naturalWidth / S.fw)); }
+
+  // chọn hành động theo trạng thái quái; hành động thiếu (hoặc ảnh chưa nạp) thì lùi về hành động kế tiếp trong danh sách
+  function pickAnim(S, m) {
+    var A = S.anims, want, i;
+    if (m.atkAnim > 0) { want = ['attack', 'idle']; }
+    else if (m.hurtT > 0) { want = ['hurt', 'idle']; }
+    else if (m.moving) { want = (m.state === 'chase' || m.state === 'return') ? ['run', 'walk', 'idle'] : ['walk', 'idle']; }
+    else { want = ['idle', 'walk']; }
+    for (i = 0; i < want.length; i++) { if (A[want[i]] && A[want[i]].e.ok) { return want[i]; } }
+    return null;
+  }
+
+  // vẽ khung f của hành động an (gốc toạ độ là chân quái). Hình có nhiều hàng hướng thì chọn hàng theo m.dir, hình chỉ một hàng thì lật theo m.face
+  function blit(S, an, f, m) {
+    var row = S.rows ? (S.rows[m.dir || 'down'] || 0) : 0, sm = ctx.imageSmoothingEnabled, sc = S.scale, fl = S.rows ? 1 : m.face * S.facing;
+    ctx.imageSmoothingEnabled = false;                                         // giữ nét pixel, không làm mờ
+    if (fl < 0) { ctx.save(); ctx.scale(-1, 1); }
+    ctx.drawImage(an.e.img, f * S.fw, row * S.fh, S.fw, S.fh, -S.ax * sc, -S.ay * sc, S.fw * sc, S.fh * sc);
+    if (fl < 0) { ctx.restore(); }
+    ctx.imageSmoothingEnabled = sm;
+  }
+
+  function drawSheet(t, m, now) {
+    var S = t.sheet, name = pickAnim(S, m), an, n, f;
+    if (!name) { return false; }
+    an = S.anims[name]; n = frameCount(S, an);
+    if (name === 'attack') { f = Math.floor((1 - m.atkAnim / ATK_ANIM) * n); }
+    else if (name === 'hurt') { f = Math.floor((1 - m.hurtT / HURT_ANIM) * n); }
+    else { f = Math.floor(now / 1000 * an.fps + m.ph * 3); }
+    blit(S, an, Math.min(n - 1, Math.max(0, f)) % n, m);
+    return true;
+  }
+
+  // xác quái đang chạy animation chết (chỉ quái có hành động death). Trả về thời gian hiện xác, hoặc 0 nếu không có.
+  function corpseDur(m) {
+    var S = m.type.sheet, a = S && S.anims.death;
+    if (!a || !a.e.ok || !(m.deadAge >= 0)) { return 0; }
+    var d = S.deathDur || 1.2;
+    return m.deadAge < d ? d : 0;
+  }
+  G.corpseVisible = function (m) { return !!(m.dead && corpseDur(m)); };
+
+  function drawCorpse(m) {
+    var S = m.type.sheet, an = S.anims.death, d = corpseDur(m), n = frameCount(S, an), p = Math.min(1, m.deadAge / (d * 0.7)), fade = d * 0.75;
+    ctx.save(); ctx.translate(m.x, m.y);
+    if (m.deadAge > fade) { ctx.globalAlpha = Math.max(0, 1 - (m.deadAge - fade) / (d - fade)); }
+    ctx.scale(m.s, m.s);
+    blit(S, an, Math.min(n - 1, Math.floor(p * n)), m);
+    ctx.restore();
+  }
+
   // render.js gọi hàm này theo thứ tự xa tới gần, cùng với cây, nhà và nhân vật
   G.drawMonster = function (m, now) {
+    if (m.dead) { if (corpseDur(m)) { drawCorpse(m); } return; }
     var t = m.type, z = Z[m.z], im = t._img, ty, pulse = 0.5 + 0.5 * Math.sin(now / 420 + m.ph), txt = 'Lv ' + m.lv + ' ' + (m.name || t.name), w, col = m.boss ? '#ff4d4d' : z.color;
     // vòng sáng dưới chân và quầng sáng sau lưng (màu của vùng) để quái nổi hẳn lên khỏi cảnh vật
     ctx.fillStyle = col; ctx.globalAlpha = 0.20;
@@ -236,19 +312,22 @@
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.9;
       ctx.beginPath(); ctx.ellipse(m.x, m.y + 2, m.r * 1.9, m.r * 0.8, 0, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1;
     }
-    shadow(m.x, m.y + 2, m.r * 1.15, m.r * 0.45);
+    var sheetOk = !!(t.sheet && pickAnim(t.sheet, m));          // hình nhiều khung đã nạp xong (hình có sẵn bóng nên khỏi vẽ bóng)
+    if (!sheetOk) { shadow(m.x, m.y + 2, m.r * 1.15, m.r * 0.45); }
     var lx = 0;
-    if (m.atkAnim > 0) { lx = Math.sin(m.atkAnim / 0.25 * Math.PI) * 10 * m.face; }   // lao tới khi ra đòn
+    if (m.atkAnim > 0) { lx = Math.sin(m.atkAnim / ATK_ANIM * Math.PI) * 10 * m.face; }   // lao tới khi ra đòn
     ctx.save(); ctx.translate(m.x + lx, m.y);
-    if (m.hurtT > 0) { ctx.globalAlpha = 0.6; }
-    ctx.save(); ctx.scale(m.face * m.s, m.s);
-    if (im && im.complete && im.naturalWidth) { ctx.drawImage(im, -(t.w || 48) / 2, -(t.h || 48), t.w || 48, t.h || 48); }
+    if (m.hurtT > 0 && !sheetOk) { ctx.globalAlpha = 0.6; }
+    ctx.save(); ctx.scale((sheetOk ? 1 : m.face) * m.s, m.s);                        // hình nhiều khung tự lo hướng trái phải nên không lật ở đây
+    if (sheetOk) { drawSheet(t, m, now); }
+    else if (im && im.complete && im.naturalWidth) { ctx.drawImage(im, -(t.w || 48) / 2, -(t.h || 48), t.w || 48, t.h || 48); }
     else if (t.draw) { t.draw(ctx, m, now); }
     ctx.restore(); ctx.globalAlpha = 1;
     // huy hiệu tên + cấp và thanh máu phía trên đầu
     ty = -t.h * m.s - 10;
     ctx.font = '700 12px "Chakra Petch", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    w = ctx.measureText(txt).width + 14;
+    if (m._txt !== txt) { m._txt = txt; m._txtW = ctx.measureText(txt).width + 14; }   // đo chữ một lần, không đo lại mỗi khung hình
+    w = m._txtW;
     ctx.fillStyle = 'rgba(8,12,22,0.82)'; ctx.fillRect(-w / 2, ty - 22, w, 17);
     ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.strokeRect(-w / 2, ty - 22, w, 17);
     ctx.fillStyle = '#fff'; ctx.fillText(txt, 0, ty - 13);
