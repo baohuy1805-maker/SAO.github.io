@@ -244,3 +244,15 @@ Chỉ sửa phần dựng/vẽ bản đồ Tầng 1, không đụng gameplay, ch
 - **Chỉ vẽ quái trong khung màn hình**: `G.monsterOnScreen(m)` (js/monsters.js) kiểm tra theo camera, chừa lề đủ cho thân, tên và thanh máu; render.js chỉ vẽ quái qua hàm này. Chữ tên quái đo một lần rồi nhớ lại cho nhẹ máy. Quái ở xa vẫn chỉ được tính hành vi khi ở gần người chơi như trước.
 - **Chấm đỏ trên minimap** cho mọi quái còn sống nằm đúng trong khung màn hình (`G.monsterOnScreen(m, true)`, js/ui.js `drawMinimap`).
 - **js/monsters/_mau.js** viết lại thành mẫu đầy đủ để copy khi thêm quái mới. **slime.js** đã có thêm `run` và `death`.
+- **Cửa sổ máy tính lớn**: tổng số điểm ảnh khung vẽ giới hạn khoảng 1 triệu (js/render.js `G.resize`, hằng `PX_BUDGET`), nên màn rộng tự giảm độ nét cho nhẹ máy. Điện thoại ngang không bị ảnh hưởng. Thêm biểu tượng tab rỗng để hết báo lỗi favicon 404.
+
+## Bước 20b · Đa chạm (vừa đi vừa đánh vừa dùng skill)
+- Nguyên nhân lỗi: các nút (Đánh thường, 4 kỹ năng, 2 bình Q/E) dùng sự kiện `click`, mà trình duyệt chỉ tạo `click` cho ngón đầu tiên chạm màn hình. Đang giữ cần di chuyển (ngón 1) thì ngón thứ hai bấm nút không được.
+- Sửa: `G.onPress(nút, hàm)` trong js/input.js chạy ngay lúc chạm xuống (`pointerdown`), ngón nào cũng được; phím Enter hoặc Space trên nút vẫn hoạt động. Dùng cho Đánh thường (ui-skills.js), 4 kỹ năng (ui-skills.js), 2 bình Q/E (ui-inv.js). Nút nào làm sau này nên dùng `G.onPress` thay vì `click`.
+- Giữ nút Đánh thường thì đánh liên tục (đánh lặp 90ms một lần, thời gian hồi do `attackNow` lo), nhả ngón là dừng.
+
+## Bước 22 · Nhân vật nam dùng hình
+- **js/player-sprite.js** (mới): vẽ nhân vật bằng hình nhiều khung, hình đặt ở `img/player/nam/` (13 file, khung 64x64, 4 hàng hướng: xuống, trái, phải, lên). Có hai bộ: `unarmed` (chưa mặc vũ khí) và `sword` (đã mặc vũ khí ở Túi đồ).
+- Hành động: đứng (idle), đi (kéo cần nhẹ), chạy (kéo mạnh hoặc bàn phím), bị đánh (hurt), ra đòn (bộ sword có đòn đứng, đòn lúc đi, đòn lúc chạy). Tay không không có hình đánh nên nhân vật lao nhẹ về phía quái.
+- `player.js` thêm `P.dir` (hướng 4 phía), `P.mag` (độ mạnh kéo cần); `combat.js` ghi `P.atkAt` lúc ra đòn và quay mặt về phía quái. Đang cưỡi thú hoặc hình chưa nạp thì vẽ bằng code như cũ (`G.drawAvatar` ở cosmetics.js).
+- Lưu ý: tóc, mặt, màu da trong tab Ngoại hình hiện chỉ đổi ở thẻ chân dung và khi cưỡi thú, vì hình nhân vật nam ngoài đồng là một kiểu cố định. Hình death (chết) đã có sẵn trong thư mục nhưng chưa dùng vì nhân vật gục thì được đưa thẳng về làng.

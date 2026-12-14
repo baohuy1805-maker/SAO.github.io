@@ -21,16 +21,22 @@
   // ---------- nút ĐÁNH THƯỜNG + 3 kỹ năng ----------
   var atkB = document.createElement('button'); atkB.type = 'button'; atkB.className = 'qs atk'; atkB.setAttribute('aria-label', 'Đánh thường (phím Space)');
   atkB.innerHTML = '<span class="in"><span class="ic">' + ICON.atk + '</span></span><span class="lab"><b>ĐÁNH THƯỜNG</b></span><u class="auto" id="autoChip" role="button" aria-label="Bật tắt tự đánh">AUTO</u>';
-  atkB.addEventListener('click', function (e) {
+  var holdT = null, holdId = null;
+  function holdStop(e) { if (holdT && (!e || e.pointerId === holdId)) { clearInterval(holdT); holdT = null; holdId = null; } }
+  G.onPress(atkB, function (e) {
     if (e.target.id === 'autoChip') { ch.opt.auto = !ch.opt.auto; G.saveGame('opt'); paintAuto(); return; }
     G.attackNow();
+    if (e.pointerId != null && !holdT) {                  // giữ nút thì đánh liên tục (thời gian hồi do attackNow lo)
+      holdId = e.pointerId; holdT = setInterval(function () { G.attackNow(); }, 90);
+    }
   });
+  window.addEventListener('pointerup', holdStop); window.addEventListener('pointercancel', holdStop); window.addEventListener('blur', function () { holdStop(null); });
   quick.appendChild(atkB);
   var sk = [], i;
   for (i = 0; i < 4; i++) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'qs sk s' + i;
     b.innerHTML = '<span class="in"><span class="ic"></span></span><span class="cd"></span><span class="ct"></span><em class="key">' + (i + 1) + '</em>';
-    (function (k) { b.addEventListener('click', function () { G.useSkill(k); }); })(i);
+    (function (k) { G.onPress(b, function () { G.useSkill(k); }); })(i);
     quick.appendChild(b); sk.push({ el: b, ic: b.firstChild.firstChild, cd: b.children[1], ct: b.children[2], id: null });
   }
   function paintAuto() { var c = $('autoChip'); c.textContent = ch.opt.auto ? 'AUTO' : 'TAY'; c.classList.toggle('off', !ch.opt.auto); }

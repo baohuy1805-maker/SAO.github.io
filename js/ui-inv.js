@@ -25,7 +25,7 @@
   for (var qi = 0; qi < 2; qi++) {
     var qb = document.createElement('button'); qb.type = 'button'; qb.className = 'qs q' + qi; qb.setAttribute('data-qi', qi);
     qb.innerHTML = '<span class="in"><span class="ic"></span></span><span class="cd"></span><span class="ct"></span><em class="key">' + QK[qi] + '</em><span class="lab"><b></b><small></small></span>';
-    (function (i) { qb.addEventListener('click', function () { G.useQuick(i); G.updateInvHud(); }); })(qi);
+    (function (i) { G.onPress(qb, function () { G.useQuick(i); G.updateInvHud(); }); })(qi);
     quick.appendChild(qb); qs.push({ el: qb, ic: qb.children[0].firstChild, cd: qb.children[1], ct: qb.children[2], cnt: qb.children[4], id: undefined });
   }
   // phím Q, E dùng ô nhanh: xử lý ở skills.js

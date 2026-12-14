@@ -71,6 +71,8 @@
     var dmg = Math.max(1, Math.round(s.atk * bm * (mult || 1) * (1 - CB.DMG_VAR + Math.random() * 2 * CB.DMG_VAR) * (crit ? s.critDmg : 1)));
     G.fxs.push({ x: m.x, y: m.y - 14, t: 0, d: 0.18, r: crit ? 34 : 22 });
     if (!noFace && Math.abs(m.x - P.x) > 1) { P.face = m.x > P.x ? 1 : -1; }
+    P.atkAt = performance.now();                           // bắt đầu animation ra đòn; quay mặt về phía quái (hướng 4 phía)
+    if (!noFace) { P.dir = Math.abs(m.y - P.y) > Math.abs(m.x - P.x) ? (m.y > P.y ? 'down' : 'up') : (m.x > P.x ? 'right' : 'left'); }
     G.damageMonster(m, dmg, crit);
     if (s.leech > 0) {                                      // hút máu (đá Hút máu)
       var hl = Math.max(1, Math.round(dmg * s.leech));

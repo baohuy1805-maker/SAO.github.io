@@ -232,7 +232,10 @@
     var rc = G.$('stage').getBoundingClientRect();
     view.w = Math.max(200, Math.round(rc.width));
     view.h = Math.max(200, Math.round(rc.height));
-    view.dpr = Math.min(1.5, window.devicePixelRatio || 1);   // giới hạn độ nét để điện thoại không bị nặng
+    // giới hạn độ nét: tối đa 1.5 lần, và tổng số điểm ảnh khung vẽ không quá PX_BUDGET.
+    // Cửa sổ máy tính rộng thì tự giảm độ nét xuống cho nhẹ máy (điện thoại ngang ~850x390 không bị ảnh hưởng).
+    var PX_BUDGET = 1000000;
+    view.dpr = Math.max(0.6, Math.min(1.5, window.devicePixelRatio || 1, Math.sqrt(PX_BUDGET / (view.w * view.h))));
     cv.width = Math.round(view.w * view.dpr);
     cv.height = Math.round(view.h * view.dpr);
     grassPat = ctx.createPattern(grassTile, 'repeat');

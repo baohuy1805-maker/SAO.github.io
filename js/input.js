@@ -82,6 +82,15 @@
   cv.addEventListener('pointercancel', release);
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });   // chặn menu hiện ra khi giữ lâu
 
+  // NÚT BẤM cho màn cảm ứng: chạy ngay lúc ngón tay chạm xuống (pointerdown) thay vì chờ sự kiện 'click'.
+  // Trình duyệt chỉ tạo 'click' cho ngón đầu tiên chạm màn hình, nên nếu nút dùng 'click' thì lúc đang giữ cần di chuyển
+  // (ngón thứ nhất) sẽ không bấm được nút đánh, kỹ năng, bình thuốc bằng ngón thứ hai. Dùng pointerdown thì ngón nào cũng được.
+  // Dòng 'click' có detail = 0 là phím Enter hoặc Space trên nút (bàn phím), vẫn cho chạy.
+  G.onPress = function (el, fn) {
+    el.addEventListener('pointerdown', function (e) { e.preventDefault(); fn(e); });
+    el.addEventListener('click', function (e) { if (e.detail === 0) { fn(e); } });
+  };
+
   window.addEventListener('keydown', function (e) {
     var k = e.key.toLowerCase();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].indexOf(k) >= 0) { e.preventDefault(); }
