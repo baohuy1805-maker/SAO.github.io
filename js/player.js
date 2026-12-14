@@ -38,7 +38,7 @@
     }
 
     if (mag > 0) {
-      var step = SPEED * G.stats().moveMul * mag * dt;   // AGI làm chạy nhanh hơn
+      var step = SPEED * G.stats().moveMul * (G.buffMul ? G.buffMul('spd') : 1) * mag * dt;   // AGI làm chạy nhanh hơn
       var ox = P.x, oy = P.y;
       P.x += dx * step; P.y += dy * step;
       G.collide(P, P.r);

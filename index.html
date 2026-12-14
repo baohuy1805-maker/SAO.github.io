@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Tháp Trăm Tầng</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=13">
 </head>
 <body>
 
@@ -31,43 +31,54 @@
 <div class="stage" id="stage">
   <canvas id="cv"></canvas>
 
+  <!-- HUD màn ngang: trái trên = nhân vật, giữa trên = mục tiêu, phải trên = hệ thống + bản đồ + menu, trái dưới = cần di chuyển, phải dưới = ô dùng nhanh -->
   <div class="hud">
-    <div class="hl">
-      <div class="pbox" id="pbox">
-        <span class="lvring" id="lvRing">
-          <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="trk" cx="22" cy="22" r="19"/><circle class="arc" id="pXpRing" cx="22" cy="22" r="19"/></svg>
-          <b id="pLv">1</b><small>LV</small>
-        </span>
-        <span class="pinfo">
-          <span class="pline"><span class="plab">MÁU</span><i id="pPts" hidden>+0</i></span>
-          <span class="bar hp"><span id="pHpBar"></span><em id="pHpTxt"></em></span>
-          <span class="pline"><span class="plab">EXP</span><span class="pxp" id="pXpTxt">0%</span></span>
-          <span class="bar xp"><span id="pXpBar"></span></span>
-        </span>
+    <div class="tl">
+      <div class="me" id="pbox">
+        <div class="av" id="lvRing"><canvas id="avCv" width="96" height="96"></canvas><span class="lvb">Lv.<b id="pLv">1</b></span><i id="pPts" hidden>+0</i></div>
+        <div class="mi">
+          <div class="nm">Lữ khách <em>(BẠN)</em></div>
+          <div class="hb hp"><span id="pHpBar"></span><em id="pHpTxt"></em></div>
+          <div class="hb xp"><span id="pXpBar"></span><em id="pXpTxt">0%</em></div>
+        </div>
       </div>
-      <div class="chip" id="zoneTxt"></div>
-      <div class="chip chip-sub" id="dangerTxt"></div>
+      <div class="pet" id="petRow"><span id="petTxt">Thú cưỡi: chưa có</span><div class="hb pb"><span id="petBar"></span></div></div>
+      <div class="party" id="party"></div>
+      <div class="goldrow"><i class="coin"></i><b id="goldTxt">0</b><span>G</span></div>
       <button type="button" class="chip chip-sub nav" id="navTxt" hidden aria-label="Hủy dẫn đường"><svg id="navArrow" viewBox="0 0 24 24" width="16" height="16"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="navDist"></span><b>✕</b></button>
     </div>
-    <div class="hr">
+
+    <div class="tcw"><div class="tc" id="tgt" hidden>
+      <div class="tn"><span class="sk">☠</span><b id="tgtName"></b></div>
+      <small id="tgtSub"></small>
+      <div class="tb"><span id="tgtBar"></span><em id="tgtTxt"></em></div>
+    </div><div class="buffs" id="buffs"></div></div>
+
+    <div class="tr">
+      <div class="sys"><button type="button" class="iconbtn" id="setBtn" aria-label="Cài đặt"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><span id="fpsTxt">60 FPS</span><button type="button" class="iconbtn" id="fsBtn" aria-label="Bật hoặc tắt toàn màn hình" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path class="fs-in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path class="fs-out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="iconbtn" id="menuBtn" aria-label="Kỹ năng (phím V)"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
       <canvas id="mm" width="256" height="256"></canvas>
-      <div class="ico2">
-        <button type="button" class="icob" id="bagBtn" aria-label="Túi đồ (phím I)">
-          <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M11 9c0-3 2-5 5-5s5 2 5 5" fill="none" stroke="#c9a15a" stroke-width="2.4" stroke-linecap="round"/><path d="M7 11h18l2 15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#8a5a2b" stroke="#2a1708" stroke-width="1.6" stroke-linejoin="round"/><path d="M5.6 17h20.8" stroke="#2a1708" stroke-width="1.4" opacity=".55"/><rect x="12.5" y="15.5" width="7" height="6" rx="1.6" fill="#ffd76a" stroke="#2a1708" stroke-width="1.2"/></svg>
-          <b id="bagGold">0</b>
+      <div class="zl"><span id="zoneTxt"></span><small id="dangerTxt"></small></div>
+      <div class="ico3">
+        <button type="button" class="icb" id="bagBtn" aria-label="Túi đồ (phím I)">
+          <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M11 9c0-3 2-5 5-5s5 2 5 5" fill="none" stroke="#c9a15a" stroke-width="2.4" stroke-linecap="round"/><path d="M7 11h18l2 15a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill="#8a5a2b" stroke="#2a1708" stroke-width="1.6" stroke-linejoin="round"/><path d="M5.6 17h20.8" stroke="#2a1708" stroke-width="1.4" opacity=".55"/><rect x="12.5" y="15.5" width="7" height="6" rx="1.6" fill="#ffd76a" stroke="#2a1708" stroke-width="1.2"/></svg>
+          <span id="bagLbl">Túi đồ</span>
         </button>
-        <button type="button" class="icob" id="charBtn" aria-label="Nhân vật: chỉ số và ngoại hình (phím C)">
-          <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="16" cy="10.5" r="5.6" fill="#f2c9a0" stroke="#2a1708" stroke-width="1.6"/><path d="M5 28c0-6.2 4.8-10 11-10s11 3.8 11 10z" fill="#4f7ccf" stroke="#13203d" stroke-width="1.6" stroke-linejoin="round"/></svg>
-          <i id="pPts2" hidden>+0</i>
+        <button type="button" class="icb" id="charBtn" aria-label="Nhân vật: chỉ số và ngoại hình (phím C)">
+          <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="16" cy="10.5" r="5.6" fill="#f2c9a0" stroke="#2a1708" stroke-width="1.6"/><path d="M5 28c0-6.2 4.8-10 11-10s11 3.8 11 10z" fill="#4f7ccf" stroke="#13203d" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          <span>Nhân vật</span><i id="pPts2" hidden>+0</i>
+        </button>
+        <button type="button" class="icb" id="mapBtn" aria-label="Bản đồ lớn">
+          <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M4 8l8-3 8 3 8-3v19l-8 3-8-3-8 3z" fill="#e8d3a0" stroke="#4a3412" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 5v19M20 8v19" stroke="#4a3412" stroke-width="1.3" opacity=".6"/><path d="M15 15l3 3 5-6" fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Bản đồ</span>
         </button>
       </div>
-      <button type="button" class="iconbtn" id="fsBtn" aria-label="Bật hoặc tắt toàn màn hình" hidden>
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="fs-in" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path class="fs-out" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
     </div>
+
+    <div class="joybase" id="joyBase" aria-hidden="true"><span class="ar u"></span><span class="ar d"></span><span class="ar l"></span><span class="ar r"></span><span class="kn"></span></div>
   </div>
 
-  <div class="hint" id="hint">Chạm vào bất kỳ đâu rồi kéo để di chuyển</div>
+  <div class="hint" id="hint">Chạm bất kỳ đâu rồi kéo để di chuyển (hoặc dùng cần góc trái dưới)</div>
   <div class="zonebanner" id="zoneBanner" hidden></div>
 
   <!-- bảng nhân vật (nội dung do js/ui-char.js dựng) -->
@@ -76,6 +87,8 @@
   <div class="panel" id="shopPanel" hidden></div>
   <div class="panel" id="cosPanel" hidden></div>
   <div class="panel" id="mapPanel" hidden></div>
+  <div class="panel" id="skPanel" hidden></div>
+  <div class="panel" id="setPanel" hidden></div>
   <button type="button" class="talk" id="talkBtn" hidden>Nói chuyện với thương nhân</button>
   <div class="quick" id="quick"></div>
 </div>
@@ -87,7 +100,7 @@
 <script src="js/config.js?v=28"></script>
 <script src="js/utils.js?v=3"></script>
 <script src="js/zones.js?v=4"></script>
-<script src="js/storage.js?v=7"></script>
+<script src="js/storage.js?v=8"></script>
 <script src="js/landmarks.js?v=1"></script>
 <script src="js/world.js?v=17"></script>
 <script src="js/render.js?v=17"></script>
@@ -97,7 +110,7 @@
 <script src="js/village-props.js?v=4"></script>
 <script src="js/springs.js?v=1"></script>
 <script src="js/nature.js?v=3"></script>
-<script src="js/monsters.js?v=8"></script>
+<script src="js/monsters.js?v=9"></script>
 <script src="js/monsters/slime.js?v=1"></script>
 <script src="js/monsters/wolf.js?v=1"></script>
 <script src="js/monsters/wraith.js?v=1"></script>
@@ -106,18 +119,21 @@
 <script src="js/items.js?v=6"></script>
 <script src="js/config-cosmetics.js?v=1"></script>
 <script src="js/cosmetics.js?v=1"></script>
-<script src="js/character.js?v=12"></script>
-<script src="js/player.js?v=5"></script>
-<script src="js/combat.js?v=2"></script>
-<script src="js/inventory.js?v=4"></script>
-<script src="js/input.js?v=2"></script>
+<script src="js/character.js?v=13"></script>
+<script src="js/player.js?v=6"></script>
+<script src="js/combat.js?v=3"></script>
+<script src="js/inventory.js?v=5"></script>
+<script src="js/skills.js?v=1"></script>
+<script src="js/input.js?v=3"></script>
 <script src="js/nav.js?v=1"></script>
-<script src="js/ui.js?v=21"></script>
+<script src="js/ui.js?v=22"></script>
 <script src="js/bigmap.js?v=6"></script>
-<script src="js/ui-char.js?v=15"></script>
-<script src="js/ui-inv.js?v=4"></script>
-<script src="js/shop.js?v=3"></script>
+<script src="js/ui-char.js?v=17"></script>
+<script src="js/ui-inv.js?v=6"></script>
+<script src="js/ui-skills.js?v=1"></script>
+<script src="js/shop.js?v=4"></script>
 <script src="js/ui-cos.js?v=2"></script>
 <script src="js/main.js?v=9"></script>
+<div class="rot" id="rot"><div><svg viewBox="0 0 48 48" width="64" height="64" aria-hidden="true"><rect x="14" y="6" width="20" height="36" rx="4" fill="none" stroke="#ffd76a" stroke-width="3"/><path d="M38 14a14 14 0 0 1 0 20M38 34l-4-1M38 34l1-4" fill="none" stroke="#ffd76a" stroke-width="3" stroke-linecap="round"/></svg><b>Hãy xoay ngang điện thoại</b><span>Game chơi ở chế độ màn hình ngang</span></div></div>
 </body>
 </html>

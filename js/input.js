@@ -59,6 +59,11 @@
     j.active = true; j.id = e.pointerId;
     j.cx = p.x; j.cy = p.y; j.kx = p.x; j.ky = p.y;
     j.vx = 0; j.vy = 0; j.mag = 0;
+    var jb = G.$('joyBase');                                   // chạm vào cần cố định góc trái dưới thì tâm khung là tâm cần
+    if (jb) {
+      var br = jb.getBoundingClientRect(), bx = br.left + br.width / 2, by = br.top + br.height / 2;
+      if (Math.hypot(e.clientX - bx, e.clientY - by) < br.width * 0.65) { var q = localPos({ clientX: bx, clientY: by }); j.cx = q.x; j.cy = q.y; setKnob(j, p); }
+    }
     j.t0 = performance.now();
     try { cv.setPointerCapture(e.pointerId); } catch (err) {}
     hideHint();

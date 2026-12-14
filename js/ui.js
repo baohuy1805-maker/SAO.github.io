@@ -160,7 +160,7 @@
   // cập nhật chữ, bản đồ nhỏ, biểu ngữ (gọi vài lần mỗi giây là đủ)
   G.updateHud = function () {
     var P = G.P, pk = G.packAt(P.x, P.y, 60);
-    $('zoneTxt').textContent = G.zoneName();
+    $('zoneTxt').textContent = G.zoneName() + ' \u2022 T\u1ea7ng 1';
     var d = $('dangerTxt');
     var safe = G.safeAt(P.x, P.y);
     if (safe) { d.hidden = false; d.textContent = 'Vùng an toàn'; d.style.color = '#7fe8ff'; }
@@ -171,10 +171,45 @@
     var pid = pk ? pk.id : -1;
     if (pid !== savedPack) { if (savedPack !== -2) { G.saveGame('zone'); } savedPack = pid; }
     if (G.updateCharHud) { G.updateCharHud(); }
+    updateTarget();
     if (G.navUpdate) { G.navUpdate(); }
     drawMinimap();
     if (G.refreshBigMap) { G.refreshBigMap(); }
   };
+
+  // ---------- thanh mục tiêu giữa trên (quái đang bị đánh; Boss có khung to hơn) ----------
+  var tgtEl = $('tgt');
+  function updateTarget() {
+    var m = G.target;
+    if (!m || m.dead || m.hp <= 0) { tgtEl.hidden = true; return; }
+    tgtEl.hidden = false; tgtEl.classList.toggle('boss', !!m.boss);
+    $('tgtName').textContent = 'Lv.' + m.lv + ' ' + (m.name || m.type.name);
+    $('tgtSub').textContent = m.boss ? 'Chúa Tể Tầng 1' : G.TIER_NAMES[m.z] + (m.pk >= 0 ? ' · bầy' : ' · lẻ');
+    $('tgtBar').style.width = Math.max(0, m.hp / m.maxHp * 100) + '%';
+    $('tgtTxt').textContent = 'HP: ' + Math.ceil(m.hp).toLocaleString('vi-VN') + ' / ' + m.maxHp.toLocaleString('vi-VN');
+  }
+  $('mapBtn').addEventListener('click', function () { if (G.openBigMap) { G.openBigMap(); } });
+
+  // ---------- màn hình ngang: co giãn HUD theo chiều cao màn, nhắc xoay ngang, FPS và giờ ----------
+  function fitHud() {
+    var k = Math.max(0.8, Math.min(1.6, window.innerHeight / 420));
+    document.documentElement.style.setProperty('--hs', k.toFixed(3));
+    document.body.classList.toggle('portrait', window.innerHeight > window.innerWidth);
+  }
+  window.addEventListener('resize', fitHud); window.addEventListener('orientationchange', fitHud); fitHud();
+  function lockLandscape() { try { if (screen.orientation && screen.orientation.lock) { var r = screen.orientation.lock('landscape'); if (r && r.catch) { r.catch(function () {}); } } } catch (e) {} }
+  document.addEventListener('fullscreenchange', function () { if (document.fullscreenElement) { lockLandscape(); } });
+  document.addEventListener('webkitfullscreenchange', function () { if (document.webkitFullscreenElement) { lockLandscape(); } });
+  var fpsN = 0, fpsT = performance.now();
+  (function fpsLoop(t) {
+    fpsN++;
+    if (t - fpsT >= 1000) {
+      var d = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      $('fpsTxt').textContent = Math.round(fpsN * 1000 / (t - fpsT)) + ' FPS · ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      fpsN = 0; fpsT = t;
+    }
+    requestAnimationFrame(fpsLoop);
+  })(performance.now());
 
   // ---------- nút toàn màn hình (ẩn nếu trình duyệt không hỗ trợ, ví dụ iPhone) ----------
   var fsBtn = $('fsBtn'), root = document.documentElement;
@@ -185,7 +220,7 @@
     fsBtn.addEventListener('click', function () {
       try {
         if (isFull()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); }
-        else { var r = reqFS.call(root); if (r && r.catch) { r.catch(function () {}); } }
+        else { var r = reqFS.call(root); if (r && r.then) { r.then(lockLandscape, function () {}); } }
       } catch (e) { /* bỏ qua */ }
     });
     var onFS = function () { document.body.classList.toggle('is-full', isFull()); };

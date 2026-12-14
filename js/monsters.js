@@ -147,7 +147,7 @@
   };
 
   function respawn(m) {
-    m.dead = false; m.hp = m.maxHp; m.x = m.hx; m.y = m.hy; m.tx = m.hx; m.ty = m.hy; m.state = 'idle'; m.wait = 1; m.atkT = 0;
+    m.dead = false; m.hp = m.maxHp; m.x = m.hx; m.y = m.hy; m.tx = m.hx; m.ty = m.hy; m.state = 'idle'; m.wait = 1; m.atkT = 0; m.slowT = 0; m.bleedT = 0;
   }
 
   // đi tới (tx, ty) với tốc độ sp; trả về khoảng cách còn lại
@@ -161,11 +161,13 @@
   }
 
   // chỉ quái ở gần người chơi mới tính toán (cho nhẹ máy); quái đã bị hạ thì đếm ngược hồi sinh ở mọi nơi
-  G.updateMonsters = function (dt) {
-    var P = G.P, list = G.monsters, i, m, A = M.ACTIVE, ai, d, sp, safe = !!G.safeAt(P.x, P.y), ok = !safe && !P.dead && !(P.invul > 0), reach, a;
+  G.updateMonsters = function (dt0) {
+    var P = G.P, list = G.monsters, i, m, A = M.ACTIVE, ai, d, sp, dt, safe = !!G.safeAt(P.x, P.y), ok = !safe && !P.dead && !(P.invul > 0), reach, a;
     for (i = 0; i < list.length; i++) {
-      m = list[i];
+      m = list[i]; dt = dt0;
       if (m.dead) { m.deadT -= dt; if (m.deadT <= 0) { respawn(m); } continue; }
+      if (m.slowT > 0) { m.slowT -= dt0; dt = dt0 * 0.5; }                      // Làm Chậm (kỹ năng Băng Trảm)
+      if (m.bleedT > 0) { m.bleedT -= dt0; m.bleedTick -= dt0; if (m.bleedTick <= 0) { m.bleedTick = 1; G.damageMonster(m, m.bleedDmg, false); if (m.dead) { continue; } } }   // Chảy Máu (Nộ Long Trảm)
       if (m.hurtT > 0) { m.hurtT -= dt; }
       if (m.atkAnim > 0) { m.atkAnim -= dt; }
       if (Math.abs(m.x - P.x) > A || Math.abs(m.y - P.y) > A) {

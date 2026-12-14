@@ -117,9 +117,9 @@
     if (G.floatText) { G.floatText(G.P.x, G.P.y - 46, '+' + n, '#7dffa8', 16); }
     G.statsChanged(); return true;
   };
-  // ---------- ô dùng nhanh (3 ô, phím 1 2 3): gán món tiêu hao từ Túi đồ vào ô, lưu qua saveGame ----------
+  // ---------- ô dùng nhanh (2 ô, phím Q E): gán món tiêu hao từ Túi đồ vào ô, lưu qua saveGame ----------
   G.setQuick = function (i, id) {
-    if (!(i >= 0 && i < 3)) { return false; }
+    if (!(i >= 0 && i < 2)) { return false; }
     if (id && !(G.MATS[id] && G.MATS[id].pot)) { return false; }
     if (id) { var j = ch.quick.indexOf(id); if (j >= 0 && j !== i) { ch.quick[j] = ch.quick[i]; } }   // món đã nằm ở ô khác thì hai ô đổi chỗ
     ch.quick[i] = id || null;

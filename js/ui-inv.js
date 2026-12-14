@@ -1,7 +1,7 @@
 /*
   GIAO DIỆN TÚI ĐỒ
   - Icon hình túi (kèm số vàng) dưới bản đồ nhỏ, hoặc nhấn phím I.
-  - Cụm 3 nút tròn dùng nhanh ở góc phải dưới (phím 1, 2, 3): món nào nằm ở ô nào do người chơi chọn trong mục "Ô dùng nhanh" của Túi đồ:
+  - Hai ô vật phẩm dùng nhanh ở góc phải dưới (phím Q, E): món nào nằm ở ô nào do người chơi chọn trong mục "Ô dùng nhanh" của Túi đồ:
     chạm 1 món tiêu hao rồi chạm ô, hoặc kéo món thả vào ô. Cấu hình lưu trong ch.quick (G.setQuick ở inventory.js, lưu qua G.saveGame). Hiện: đồ đang mặc, nguyên liệu, hành trang.
   - Chạm vào 1 món để xem chi tiết: mặc/tháo, đập đồ +0 đến +12, ép/nâng đá thuộc tính, bán.
   Logic nằm ở inventory.js, dữ liệu ở items.js, số liệu ở config.js; file này chỉ dựng giao diện.
@@ -21,22 +21,23 @@
     return '<svg viewBox="0 0 32 32" width="100%" height="100%" aria-hidden="true"><path d="M12 3h8v3h-1.5v6.5L25 24a3.2 3.2 0 0 1-2.8 4.6H9.8A3.2 3.2 0 0 1 7 24l6.5-11.5V6H12z" fill="#dfeaf7" fill-opacity=".28" stroke="#0b0f1a" stroke-width="1.6" stroke-linejoin="round"/>' +
       '<path d="M10.2 19.5h11.6l3 5.2a2 2 0 0 1-1.7 3H8.9a2 2 0 0 1-1.7-3z" fill="' + col + '"/><path d="M12 3h8v3h-8z" fill="#c9a15a" stroke="#0b0f1a" stroke-width="1.4"/><path d="M11.5 21.5h4" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round"/></svg>';
   };
-  for (var qi = 0; qi < 3; qi++) {
+  var QK = ['Q', 'E'];
+  for (var qi = 0; qi < 2; qi++) {
     var qb = document.createElement('button'); qb.type = 'button'; qb.className = 'qs q' + qi; qb.setAttribute('data-qi', qi);
-    qb.innerHTML = '<span class="in"><span class="ic"></span></span><span class="cd"></span><span class="ct"></span><em class="key">' + (qi + 1) + '</em><b class="cnt"></b>';
+    qb.innerHTML = '<span class="in"><span class="ic"></span></span><span class="cd"></span><span class="ct"></span><em class="key">' + QK[qi] + '</em><span class="lab"><b></b><small></small></span>';
     (function (i) { qb.addEventListener('click', function () { G.useQuick(i); G.updateInvHud(); }); })(qi);
     quick.appendChild(qb); qs.push({ el: qb, ic: qb.children[0].firstChild, cd: qb.children[1], ct: qb.children[2], cnt: qb.children[4], id: undefined });
   }
-  window.addEventListener('keydown', function (e) { var n = +e.key; if (n >= 1 && n <= 3 && !e.ctrlKey && !e.altKey) { G.useQuick(n - 1); G.updateInvHud(); } });
+  // phím Q, E dùng ô nhanh: xử lý ở skills.js
   var lastCd = -1;
   function paintQuick() {                                   // chạy mỗi khung hình để vòng quét hồi chiêu mượt
     var cd = G.potCooldown(), i, q, id, n, el;
     if (cd <= 0 && lastCd === 0) { return; }
     lastCd = cd > 0 ? cd : 0;
-    for (i = 0; i < 3; i++) {
+    for (i = 0; i < 2; i++) {
       q = qs[i]; id = ch.quick[i]; n = id ? (ch.mats[id] || 0) : 0;
       if (q.id !== id) { q.id = id; q.ic.innerHTML = id ? FLASK(G.MATS[id].color) : '<span class="plus">+</span>'; q.el.classList.toggle('empty', !id); q.el.setAttribute('aria-label', id ? G.MATS[id].name : 'Ô trống ' + (i + 1)); }
-      q.cnt.textContent = id ? 'x' + (n > 99 ? '99+' : n) : ''; q.cnt.hidden = !id;
+      q.cnt.firstChild.textContent = id ? G.MATS[id].name : 'Ô trống'; q.cnt.lastChild.textContent = id ? 'x' + (n > 99 ? '99+' : n) : '';
       q.el.classList.toggle('z', !!id && !n);
       q.cd.style.background = cd > 0 ? 'conic-gradient(rgba(6,10,22,0.62) ' + (cd / C.POTIONS.CD * 360).toFixed(1) + 'deg, transparent 0)' : 'none';
       q.ct.textContent = cd > 0 && id ? cd.toFixed(1) + 's' : '';
@@ -44,7 +45,7 @@
   }
   function loop() { paintQuick(); requestAnimationFrame(loop); }
   G.updateInvHud = function () {
-    $('bagGold').textContent = fnum(ch.gold);
+    $('goldTxt').textContent = fnum(ch.gold); $('bagLbl').textContent = 'Túi đồ (' + ch.bag.length + ')';
     lastCd = -1; paintQuick();
     if (G.updateShopBtn) { G.updateShopBtn(); }
   };
@@ -71,9 +72,9 @@
       h += '<div class="m' + (n ? '' : ' z') + '" title="' + m.desc + '"><i style="background:' + m.color + '"></i><span>' + m.name + '</span><b>' + n + '</b></div>';
     });
     h += '</div><h3>Ô dùng nhanh <small class="hnt">' + (selPot ? 'Chạm ô để gán ' + G.MATS[selPot].name : 'Chọn món bên dưới rồi chạm ô, hoặc kéo thả') + '</small></h3><div class="qslots">';
-    for (var qi2 = 0; qi2 < 3; qi2++) {
+    for (var qi2 = 0; qi2 < 2; qi2++) {
       var qid = ch.quick[qi2];
-      h += '<div class="qslot' + (selPot ? ' tgt' : '') + '" data-qi="' + qi2 + '"><em>' + (qi2 + 1) + '</em>' + (qid ? '<i style="background:' + G.MATS[qid].color + '"></i><span>' + G.MATS[qid].name + '</span><u data-qclr="' + qi2 + '" aria-label="Gỡ">✕</u>' : '<span class="mt0">Trống</span>') + '</div>';
+      h += '<div class="qslot' + (selPot ? ' tgt' : '') + '" data-qi="' + qi2 + '"><em>' + QK[qi2] + '</em>' + (qid ? '<i style="background:' + G.MATS[qid].color + '"></i><span>' + G.MATS[qid].name + '</span><u data-qclr="' + qi2 + '" aria-label="Gỡ">✕</u>' : '<span class="mt0">Trống</span>') + '</div>';
     }
     h += '</div><div class="pots">';
     Object.keys(G.MATS).forEach(function (k) {

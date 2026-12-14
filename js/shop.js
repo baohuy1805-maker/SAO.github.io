@@ -23,7 +23,7 @@
     h += '<h3>Hồi phục</h3>';
     Object.keys(C.POTIONS.LIST).forEach(function (id) { h += row(id, C.POTIONS.LIST[id].price, 'hồi ' + G.potHeal(id) + ' máu'); });
     h += '<h3>May mắn</h3>' + row('lucky', C.SHOP.LUCKY_PRICE, 'quay ngoại hình, thú cưỡi');
-    h += '<p class="muted">Bình dùng ngay trong trận bằng 3 nút tròn ở góc phải dưới (phím 1, 2, 3); đổi bình nào nằm ở ô nào trong Túi đồ. Đá May Mắn dùng ở mục Ngoại hình. Bán trang bị thì mở món đó trong Túi đồ.</p></div>';
+    h += '<p class="muted">Bình dùng ngay trong trận bằng 2 ô ở góc phải dưới (phím Q, E); đổi bình nào nằm ở ô nào trong Túi đồ. Đá May Mắn dùng ở mục Ngoại hình. Bán trang bị thì mở món đó trong Túi đồ.</p></div>';
     panel.innerHTML = h; if (panel.firstChild) { panel.firstChild.scrollTop = sc; }
   }
   G.refreshShopPanel = function () { if (!panel.hidden) { render(); } };

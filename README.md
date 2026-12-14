@@ -193,3 +193,20 @@ Chỉ sửa phần dựng/vẽ bản đồ Tầng 1, không đụng gameplay, ch
 - **Bảng nhân vật có 2 tab**: "Chỉ số" (cộng điểm, chỉ số, trang bị, lưu) và "Ngoại hình" (phím K). `G.topTabs`, `G.openChar()`, `G.openCos()`.
 - **Cụm nút dùng nhanh** (góc phải dưới, ui-inv.js + css): 3 nút tròn nhiều lớp (viền kim loại, mặt kính, biểu tượng bình theo màu, huy hiệu phím 1/2/3, số lượng "x8", lớp quét hồi chiêu và số giây). Ô trống hiện dấu "+".
 - **Gán ô dùng nhanh**: trong Túi đồ mục "Ô dùng nhanh": chạm món tiêu hao rồi chạm ô, hoặc kéo món thả vào ô; món đang ở ô khác thì hai ô đổi chỗ; ✕ để gỡ. Lưu trong `G.char.quick` qua `G.saveGame()` (`G.setQuick`, `G.useQuick` ở inventory.js).
+
+## Bước 16 · HUD màn ngang theo hình mẫu
+
+- **Cố định màn ngang**: đứng dọc thì hiện lớp "Hãy xoay ngang điện thoại" (`#rot`); bấm nút toàn màn hình thì game xin khóa ngang (`screen.orientation.lock`, Android Chrome hỗ trợ). Cả HUD co giãn theo chiều cao màn (biến `--hs`, `fitHud` trong ui.js).
+- **Bố cục**: trái trên = chân dung + Lv + tên + HP + EXP + thú cưỡi + vàng; giữa trên = thanh mục tiêu (quái đang đánh, Boss khung to đỏ); phải trên = FPS và giờ, nút toàn màn hình, minimap tròn, tên nơi đứng · Tầng 1, ba icon Túi đồ (số món) / Nhân vật / Bản đồ; trái dưới = cần di chuyển cố định (chạm vào cần thì tâm khung là tâm cần, chạm chỗ khác vẫn là cần nổi); phải dưới = 3 ô dùng nhanh một hàng ngang, tên và số lượng dưới nút.
+- Bỏ nút "Về làng" (game không có chức năng này). Chưa có đội, buff, kỹ năng và nút Đánh thường (game đánh tự động) nên các phần đó không vẽ.
+
+## Bước 17 · HUD chiến đấu đầy đủ (Đánh thường, kỹ năng, buff, đồng đội mẫu)
+
+- **Kỹ năng** (`js/skills.js`, không mana, chỉ hồi chiêu): Chém Gió (Thường), Lướt Gió (Hiếm), Băng Trảm (Sử Thi, làm quái chậm), Nộ Long Trảm (Huyền Thoại, quái chảy máu, bản thân tăng công). 3 ô vòng cung phím 1 2 3; viền theo độ hiếm; vòng quét hồi chiêu + số giây. Bảng gán/sắp xếp: nút ≡ hoặc phím V (chạm kỹ năng rồi chạm ô, hoặc ▲▼ đổi thứ tự). Thêm kỹ năng mới: 1 dòng trong `G.SKILLS` + 1 biểu tượng trong ui-skills.js.
+- **Đánh thường**: nút lớn góc phải dưới / phím Space. Chip AUTO/TAY trên nút (hoặc Cài đặt) bật tắt tự đánh. `G.attackNow`, `G.playerStrike` ở combat.js.
+- **Buff/debuff**: hàng thẻ dưới thanh mục tiêu (xanh = lợi, tím = hại) có đếm ngược. Quái đánh trúng có thể gây Làm Chậm (Slime), Chảy Máu (Sói), Suy Yếu (Oan hồn); Quỷ và Boss ngẫu nhiên. Chết thì xóa hết hiệu ứng.
+- **2 ô vật phẩm Q, E** (mặc định Bình nhỏ, Bình vừa): gán từ Túi đồ bằng chạm hoặc kéo thả, hiện số lượng, vòng quét hồi chiêu chung 4 giây, xám khi hết món.
+- **Thẻ Bản thân**: thêm dòng Thú cưỡi kèm thanh nhỏ. **Đồng đội**: 3 thẻ MẪU (chưa có chức năng, tắt ở Cài đặt) có icon trạng thái, nhấp nháy đỏ khi máu thấp hoặc dính debuff.
+- **Cài đặt** (bánh răng): Tự động đánh, hiện thẻ đồng đội mẫu, Lưu ngay, bảng phím tắt.
+- **Bỏ** nút Về làng và nút Cửa hàng (theo yêu cầu: mua trực tiếp qua NPC).
+- **Save cũ**: giữ nguyên version. Save có 3 ô dùng nhanh thì lấy 2 ô đầu; thiếu `skills` / `opt` thì dùng mặc định; id lạ hoặc trùng bị thay bằng mặc định (`sanitize` trong skills.js). Lưu thêm `char.skills`, `char.opt`, `char.quick` (2 ô).

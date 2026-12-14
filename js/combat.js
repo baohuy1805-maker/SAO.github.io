@@ -37,6 +37,7 @@
     if (Math.random() < s.eva) { G.floatText(P.x, P.y - 46, 'Né!', '#7fe8ff', 16); return; }
     var dmg = Math.max(1, Math.round(atk * (0.9 + Math.random() * 0.2) * (1 - s.reduce)));
     ch.hp -= dmg;
+    if (from && G.rollDebuff) { G.rollDebuff(from); }                 // quái có thể gây Làm Chậm / Chảy Máu / Suy Yếu (skills.js)
     G.floatText(P.x, P.y - 46, '-' + dmg, '#ff6a5a', 17);
     P.hurtT = 0.2;
     if (ch.hp <= 0) { die(from); }
@@ -47,7 +48,7 @@
     ch.xp -= lost; ch.hp = G.stats().maxHp;
     G.fxs.push({ x: P.x, y: P.y, t: 0, d: 0.6, r: 70 });
     G.goHub();
-    P.invul = CB.INVUL; G.target = null;
+    P.invul = CB.INVUL; G.target = null; if (G.clearBuffs) { G.clearBuffs(); }
     G.saveChar();
     if (G.bannerMsg) { G.bannerMsg('BẠN ĐÃ GỤC', 'Hồi sinh ở làng', lost ? 'Mất ' + lost + ' kinh nghiệm' : (from && from.boss ? 'Boss quá mạnh, hãy cày thêm' : 'Cày thêm rồi quay lại'), '#ff6a5a', 2600); }
   }
@@ -64,25 +65,36 @@
     return best;
   }
 
+  // một đòn của người chơi lên quái m; mult = hệ số sát thương (đánh thường 1, kỹ năng lớn hơn). Có chí mạng, Tăng Công / Suy Yếu, hút máu.
+  G.playerStrike = function (m, mult, noFace) {
+    var s = G.stats(), crit = Math.random() < s.crit, bm = G.buffMul ? G.buffMul('atk') : 1;
+    var dmg = Math.max(1, Math.round(s.atk * bm * (mult || 1) * (1 - CB.DMG_VAR + Math.random() * 2 * CB.DMG_VAR) * (crit ? s.critDmg : 1)));
+    G.fxs.push({ x: m.x, y: m.y - 14, t: 0, d: 0.18, r: crit ? 34 : 22 });
+    if (!noFace && Math.abs(m.x - P.x) > 1) { P.face = m.x > P.x ? 1 : -1; }
+    G.damageMonster(m, dmg, crit);
+    if (s.leech > 0) {                                      // hút máu (đá Hút máu)
+      var hl = Math.max(1, Math.round(dmg * s.leech));
+      if (ch.hp < s.maxHp) { G.healPlayer(hl); G.floatText(P.x, P.y - 40, '+' + hl, '#ff7a8a', 12); }
+    }
+    return dmg;
+  };
+  G.nearestMonster = nearest;
+  // nút ĐÁNH THƯỜNG / phím Space: đánh ngay nếu đủ nhịp (dùng chung nhịp với đánh tự động)
+  G.attackNow = function () {
+    if (P.dead || G.safeAt(P.x, P.y) || atkT > 0) { return false; }
+    var m = nearest(); if (!m) { return false; }
+    atkT = 1 / G.stats().atkSpd; G.playerStrike(m, 1); return true;
+  };
+
   G.updateCombat = function (dt) {
-    var s = G.stats(), m, dmg, crit;
+    var s = G.stats(), m;
     for (var q = fl.length - 1; q >= 0; q--) { fl[q].t += dt; if (fl[q].t >= fl[q].d) { fl.splice(q, 1); } }
     if (P.invul > 0) { P.invul -= dt; }
     if (P.hurtT > 0) { P.hurtT -= dt; }
     if (atkT > 0) { atkT -= dt; }
+    if (G.updateSkills) { G.updateSkills(dt); }
     if (G.safeAt(P.x, P.y)) { G.target = null; return; }
     m = nearest(); G.target = m;
-    if (m && atkT <= 0) {
-      atkT = 1 / s.atkSpd;
-      crit = Math.random() < s.crit;
-      dmg = Math.max(1, Math.round(s.atk * (1 - CB.DMG_VAR + Math.random() * 2 * CB.DMG_VAR) * (crit ? s.critDmg : 1)));
-      G.fxs.push({ x: m.x, y: m.y - 14, t: 0, d: 0.18, r: crit ? 34 : 22 });
-      if (Math.abs(m.x - P.x) > 1) { P.face = m.x > P.x ? 1 : -1; }
-      G.damageMonster(m, dmg, crit);
-      if (s.leech > 0) {                                      // hút máu (đá Hút máu)
-        var hl = Math.max(1, Math.round(dmg * s.leech));
-        if (ch.hp < s.maxHp) { G.healPlayer(hl); G.floatText(P.x, P.y - 40, '+' + hl, '#ff7a8a', 12); }
-      }
-    }
+    if (m && atkT <= 0 && ch.opt.auto) { atkT = 1 / s.atkSpd; G.playerStrike(m, 1); }
   };
 })(window.Game);

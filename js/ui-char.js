@@ -1,6 +1,6 @@
 /*
   GIAO DIỆN NHÂN VẬT
-  - Ô nhỏ ở góc trái trên: cấp, thanh máu, thanh kinh nghiệm (chỉ để xem, không bấm được).
+  - Khung nhân vật góc trái trên: chân dung, cấp, thanh HP, EXP, thú cưỡi (chỉ để xem, không bấm được).
   - Icon hình người dưới bản đồ nhỏ (hoặc phím C) mở bảng nhân vật có 2 tab: "Chỉ số" (cộng điểm, chỉ số, trang bị) và "Ngoại hình" (ui-cos.js, phím K).
     G.topTabs(tab) dựng thanh tab dùng chung; G.openChar() / G.openCos() mở từng tab; G.closeChar() đóng cả hai.
   Dữ liệu và công thức nằm ở character.js; file này chỉ vẽ giao diện.
@@ -12,19 +12,23 @@
   var f1 = function (v) { return (Math.round(v * 10) / 10).toString(); };
 
   // ---------- ô nhỏ trên màn hình ----------
-  var lastLv = 0;
+  var lastLv = 0, lastLook = '';
   G.updateCharHud = function () {
     var s = G.stats(), need = G.xpNeed(ch.lv);
     var xpPct = ch.lv >= PC.MAX_LV ? 100 : Math.min(100, ch.xp / need * 100);
     $('pLv').textContent = ch.lv;
-    $('pXpRing').style.strokeDashoffset = (119.38 * (1 - xpPct / 100)).toFixed(2);
-    $('pXpTxt').textContent = ch.lv >= PC.MAX_LV ? 'MAX' : (Math.floor(xpPct * 10) / 10).toFixed(1) + '%';
+    $('pXpTxt').textContent = ch.lv >= PC.MAX_LV ? 'EXP MAX' : 'EXP ' + (Math.floor(xpPct * 10) / 10).toFixed(1) + '%';
     if (lastLv && ch.lv > lastLv) { var rg = $('lvRing'); rg.classList.remove('up'); void rg.offsetWidth; rg.classList.add('up'); }   // hiệu ứng lên cấp
     lastLv = ch.lv;
     $('pPts').hidden = ch.points <= 0; $('pPts').textContent = '+' + ch.points;
     $('pPts2').hidden = ch.points <= 0; $('pPts2').textContent = ch.points;
     $('pHpBar').style.width = Math.max(0, Math.min(100, ch.hp / s.maxHp * 100)) + '%';
-    $('pHpTxt').textContent = Math.ceil(ch.hp) + ' / ' + s.maxHp;
+    $('pHpTxt').textContent = 'HP: ' + Math.ceil(ch.hp) + ' / ' + s.maxHp;
+    $('pHpBar').parentNode.classList.toggle('low', ch.hp / s.maxHp < 0.3);
+    var mt = ch.cos.wear.mount && G.cosItem('mount', ch.cos.wear.mount), mEl = $('petTxt');
+    mEl.textContent = 'Thú cưỡi: ' + (mt ? mt.name + ' (100/100)' : 'chưa có'); $('petBar').style.width = mt ? '100%' : '0%';
+    var lk = JSON.stringify(ch.cos.wear);                                    // vẽ lại chân dung khi đổi ngoại hình
+    if (lk !== lastLook) { lastLook = lk; var av = $('avCv'), x = av.getContext('2d'); x.clearRect(0, 0, 96, 96); x.save(); x.translate(48, 46 + (ch.cos.wear.mount ? 52 : 35) * 3.4); x.scale(3.4, 3.4); G.drawAvatar(x, 0, 0, { face: 1, mv: false, phase: 0 }); x.restore(); }
     $('pXpBar').style.width = xpPct + '%';
     if (!panel.hidden) { refreshLive(); }
     if (G.updateInvHud) { G.updateInvHud(); }
